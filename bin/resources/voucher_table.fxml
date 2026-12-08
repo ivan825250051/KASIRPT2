@@ -78,7 +78,7 @@
                                 <TextField fx:id="memberPoinButuhField" editable="false" focusTraversable="false" promptText="Otomatis sesuai harga menu (1 Poin = Rp 1)" prefWidth="380.0" styleClass="menu-id-readonly" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
 
                                 <Label text="Status Poin:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-                                <Label fx:id="lblSimulasiPoin" text="Silakan pilih menu terlebih dahulu." styleClass="status-muted-label" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                                <Label fx:id="lblSimulasiPoin" text="Silakan pilih menu terlebih dahulu" styleClass="status-muted-label" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
                             </children>
                         </GridPane>
 

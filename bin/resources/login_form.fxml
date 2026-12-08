@@ -42,7 +42,7 @@
 
                 <Separator maxWidth="180.0" styleClass="brand-separator"/>
 
-                <Label text="Seluruh kebutuhan restoran dalam satu aplikasi. Mudah digunakan, cepat, dan efisien." wrapText="true" textAlignment="CENTER" maxWidth="290.0" styleClass="brand-desc"/>
+                <Label text="Seluruh kebutuhan restoran dalam satu aplikasi. Mudah digunakan, cepat, dan efisien" wrapText="true" textAlignment="CENTER" maxWidth="290.0" styleClass="brand-desc"/>
             </children>
         </VBox>
 

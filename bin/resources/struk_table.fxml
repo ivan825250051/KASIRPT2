@@ -225,7 +225,7 @@
                         <VBox spacing="2.0">
                             <children>
                                 <Label text="RIWAYAT STRUK TRANSAKSI" styleClass="page-title"/>
-                                <Label text="Daftar transaksi yang Anda layani beserta rincian pesanan, pemanggilan suara, dan status pengambilan." styleClass="page-subtitle"/>
+                                <Label text="Daftar transaksi yang Anda layani beserta rincian pesanan, pemanggilan suara, dan status pengambilan" styleClass="page-subtitle"/>
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
