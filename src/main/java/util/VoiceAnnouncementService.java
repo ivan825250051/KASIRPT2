@@ -14,15 +14,18 @@ import javafx.scene.control.Button;
 import main.java.model.Struk;
 
 public final class VoiceAnnouncementService {
-    public static final String STYLE_BTN_PANGGIL_IDLE = "-fx-background-color: #fef3c7; -fx-text-fill: #b45309; -fx-border-color: #fcd34d; "
-            + "-fx-border-radius: 6px; -fx-background-radius: 6px; -fx-font-weight: bold; -fx-padding: 6 8 6 8; -fx-cursor: hand;";
 
-    public static final String STYLE_BTN_PANGGIL_ACTIVE = "-fx-background-color: #ea580c; -fx-text-fill: #ffffff; -fx-border-color: #c2410c; "
-            + "-fx-border-radius: 6px; -fx-background-radius: 6px; -fx-font-weight: bold; -fx-padding: 6 8 6 8; -fx-cursor: wait;";
+    public static final String CLASS_BTN_PANGGIL_IDLE = "btn-panggil";
+    public static final String CLASS_BTN_PANGGIL_ACTIVE = "btn-panggil-active";
 
     private static final AtomicBoolean isSpeaking = new AtomicBoolean(false);
 
     private VoiceAnnouncementService() {
+    }
+
+    public static void applyIdleStyle(Button btnPanggil) {
+        UiHelper.setSingleStyleClass(btnPanggil, CLASS_BTN_PANGGIL_IDLE,
+                CLASS_BTN_PANGGIL_IDLE, CLASS_BTN_PANGGIL_ACTIVE);
     }
 
     public static void panggilPesanan(Struk struk, Button btnPanggil) {
@@ -36,7 +39,8 @@ public final class VoiceAnnouncementService {
 
         isSpeaking.set(true);
         btnPanggil.setText("🔊 Memanggil");
-        btnPanggil.setStyle(STYLE_BTN_PANGGIL_ACTIVE);
+        UiHelper.setSingleStyleClass(btnPanggil, CLASS_BTN_PANGGIL_ACTIVE,
+                CLASS_BTN_PANGGIL_IDLE, CLASS_BTN_PANGGIL_ACTIVE);
 
         Thread voiceThread = new Thread(() -> {
             try {
@@ -48,7 +52,7 @@ public final class VoiceAnnouncementService {
                 isSpeaking.set(false);
                 Platform.runLater(() -> {
                     btnPanggil.setText("🔊 Panggil");
-                    btnPanggil.setStyle(STYLE_BTN_PANGGIL_IDLE);
+                    applyIdleStyle(btnPanggil);
                 });
             }
         });

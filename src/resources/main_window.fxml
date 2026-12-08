@@ -3,23 +3,42 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- BorderPane menjadi kerangka utama dashboard, sidebar berada di kiri dan area konten di tengah. -->
-<BorderPane prefWidth="1050.0" prefHeight="680.0"
+<BorderPane prefWidth="1050.0" prefHeight="680.0" styleClass="app-root"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="main.java.controller.DashboardController">
-    <!-- Bagian kiri berisi sidebar untuk berpindah antarfitur aplikasi. -->
     <left>
-        <VBox spacing="12.0" styleClass="sidebar" prefWidth="230.0">
+        <VBox spacing="10.0" styleClass="sidebar" prefWidth="232.0">
             <children>
-                <!-- Nama aplikasi ditampilkan sebagai identitas pada bagian atas sidebar. -->
-                <Label text="ROCK PIZZA" styleClass="sidebar-title"/>
-                <Separator/>
-                <!-- Tombol-tombol berikut memanggil handler DashboardController untuk membuka halaman fitur masing-masing. -->
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <children>
+                        <StackPane prefWidth="46.0" prefHeight="46.0" maxWidth="46.0" maxHeight="46.0" styleClass="logo-circle-sm">
+                            <children>
+                                <ImageView fitWidth="34.0" fitHeight="34.0" preserveRatio="true" smooth="true">
+                                    <image>
+                                        <Image url="@/resources/logo.png"/>
+                                    </image>
+                                </ImageView>
+                            </children>
+                        </StackPane>
+                        <VBox alignment="CENTER_LEFT" spacing="1.0">
+                            <children>
+                                <Label text="ROCK PIZZA" styleClass="sidebar-title"/>
+                                <Label text="WOOD-FIRED POS" styleClass="sidebar-tagline"/>
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
+
+                <Separator styleClass="sidebar-separator"/>
+
                 <Button fx:id="btnStruk" text="Transaksi Kasir" onAction="#handleOpenStruk" styleClass="sidebar-btn"/>
                 <Button fx:id="btnRiwayatStruk" text="Riwayat Struk" onAction="#handleOpenRiwayatStruk" styleClass="sidebar-btn"/>
                 <Button fx:id="btnMenu" text="Kelola Menu" onAction="#handleOpenMenu" styleClass="sidebar-btn"/>
@@ -28,17 +47,21 @@
                 <Button fx:id="btnVoucher" text="Tukar Poin Voucher" onAction="#handleOpenVoucher" styleClass="sidebar-btn"/>
                 <Button fx:id="btnRiwayatVoucher" text="Riwayat Voucher" onAction="#handleOpenRiwayatVoucher" styleClass="sidebar-btn"/>
                 <Button fx:id="btnDaftarMenu" text="Daftar Menu" onAction="#handleOpenDaftarMenu" styleClass="sidebar-btn"/>
-                <!-- Region mengisi ruang kosong agar informasi kasir dan tombol Logout berada di bagian bawah sidebar. -->
+
                 <Region VBox.vgrow="ALWAYS"/>
-                <!-- Label ini menampilkan identitas Kasir yang sedang aktif. -->
-                <Label fx:id="lblActiveKasir" text="Kasir: -" wrapText="true" maxWidth="190.0" style="-fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
-                <Button text="Logout" onAction="#handleLogout" styleClass="btn-logout" prefWidth="190.0"/>
+
+                <VBox spacing="4.0" styleClass="sidebar-user-card">
+                    <children>
+                        <Label fx:id="lblActiveKasir" text="Kasir: -" wrapText="true" maxWidth="172.0" styleClass="sidebar-user-label"/>
+                    </children>
+                </VBox>
+
+                <Button fx:id="btnThemeToggle" text="🌙  Dark Mode" onAction="#handleToggleTheme" focusTraversable="false" styleClass="sidebar-theme-btn" maxWidth="Infinity"/>
+                <Button text="Logout" onAction="#handleLogout" styleClass="btn-logout" maxWidth="Infinity"/>
             </children>
         </VBox>
     </left>
-    <!-- Area tengah menampilkan halaman yang dipilih melalui TabPane. -->
     <center>
-        <!-- TabPane menjadi wadah tab untuk konten fitur yang dibuka dari sidebar. -->
-        <StackPane fx:id="mainContentPane" style="-fx-background-color: #f8fafc; -fx-padding: 15 0 0 0;"/>
+        <StackPane fx:id="mainContentPane" styleClass="content-host"/>
     </center>
 </BorderPane>

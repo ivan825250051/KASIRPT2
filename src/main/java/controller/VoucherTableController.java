@@ -43,6 +43,14 @@ import main.java.util.Code39BarcodeUtil;
 import main.java.util.UiHelper;
 
 public class VoucherTableController extends BaseTableController {
+    private static final String[] SIMULASI_CLASSES = {
+            "status-muted-label", "status-success-label", "status-error-label"
+    };
+
+    private static final String[] BADGE_CLASSES = {
+            "menu-id-readonly", "badge-success", "badge-danger"
+    };
+
     @FXML
     private VBox memberVoucherPane;
     @FXML
@@ -248,8 +256,8 @@ public class VoucherTableController extends BaseTableController {
                 memberPoinButuhField.clear();
             }
             if (lblSimulasiPoin != null) {
-                lblSimulasiPoin.setStyle("-fx-font-weight: bold; -fx-text-fill: #64748b;");
-                lblSimulasiPoin.setText("Silakan pilih menu terlebih dahulu.");
+                UiHelper.setSingleStyleClass(lblSimulasiPoin, "status-muted-label", SIMULASI_CLASSES);
+                lblSimulasiPoin.setText("Silakan pilih menu terlebih dahulu");
             }
             return;
         }
@@ -266,13 +274,13 @@ public class VoucherTableController extends BaseTableController {
         if (lblSimulasiPoin != null) {
             if (poinDimiliki >= poinButuh) {
                 int sisa = poinDimiliki - poinButuh;
-                lblSimulasiPoin.setStyle("-fx-font-weight: bold; -fx-text-fill: #16a34a;");
+                UiHelper.setSingleStyleClass(lblSimulasiPoin, "status-success-label", SIMULASI_CLASSES);
                 lblSimulasiPoin.setText("Poin mencukupi! Estimasi sisa poin Anda setelah ditukar: "
                         + UiHelper.formatNumber(sisa) + " Poin");
             } else {
                 int kurang = poinButuh - poinDimiliki;
-                lblSimulasiPoin.setStyle("-fx-font-weight: bold; -fx-text-fill: #dc2626;");
-                lblSimulasiPoin.setText("Poin belum cukup (Kurang " + UiHelper.formatNumber(kurang) + " Poin lagi).");
+                UiHelper.setSingleStyleClass(lblSimulasiPoin, "status-error-label", SIMULASI_CLASSES);
+                lblSimulasiPoin.setText("Poin belum cukup (Kurang " + UiHelper.formatNumber(kurang) + " Poin lagi)");
             }
         }
     }
@@ -364,8 +372,8 @@ public class VoucherTableController extends BaseTableController {
         }
 
         if (memberHistoryListContainer.getChildren().isEmpty()) {
-            Label emptyLbl = new Label("Belum ada riwayat penukaran voucher untuk akun Anda.");
-            emptyLbl.setStyle("-fx-text-fill: #64748b; -fx-font-size: 13px; -fx-padding: 20;");
+            Label emptyLbl = new Label("Belum ada riwayat penukaran voucher untuk akun Anda");
+            emptyLbl.getStyleClass().add("empty-state-label");
             memberHistoryListContainer.getChildren().add(emptyLbl);
         }
     }
@@ -393,9 +401,7 @@ public class VoucherTableController extends BaseTableController {
         TextField poinField = createReadOnlyTextField(UiHelper.formatNumber(nilaiPoin) + " Poin", true);
 
         TextField statusField = createReadOnlyTextField(isUsed ? "Sudah Dipakai" : "Belum Dipakai", true);
-        statusField.setStyle(isUsed
-                ? "-fx-background-color: #fee2e2; -fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-border-color: #fecaca; -fx-border-radius: 6px;"
-                : "-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-border-color: #bbf7d0; -fx-border-radius: 6px;");
+        UiHelper.setSingleStyleClass(statusField, isUsed ? "badge-danger" : "badge-success", BADGE_CLASSES);
 
         Button barcodeBtn = new Button("Lihat Barcode");
         barcodeBtn.getStyleClass().add("add-paket-item-btn");
@@ -492,10 +498,7 @@ public class VoucherTableController extends BaseTableController {
         Label deskripsiLabel = UiHelper.createReadOnlyLabel(deskripsi, false);
         Label spesifikLabel = UiHelper.createReadOnlyLabel(infoSpesifik, false);
         Label statusLabel = UiHelper.createReadOnlyLabel(tersedia ? "Tersedia" : "Habis", true);
-
-        statusLabel.setStyle(tersedia
-                ? "-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-border-color: #bbf7d0; -fx-border-radius: 6px; -fx-padding: 6 10 6 10;"
-                : "-fx-background-color: #fee2e2; -fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-border-color: #fecaca; -fx-border-radius: 6px; -fx-padding: 6 10 6 10;");
+        UiHelper.setSingleStyleClass(statusLabel, tersedia ? "badge-success" : "badge-danger", BADGE_CLASSES);
 
         centerVertically(tipeLabel, namaLabel, hargaLabel, deskripsiLabel, spesifikLabel, statusLabel);
 
@@ -586,9 +589,7 @@ public class VoucherTableController extends BaseTableController {
         setupPengelolaMenuComboFormat(menuBox);
 
         TextField statusField = createReadOnlyTextField(sudahDipakai ? "Sudah" : "Belum", true);
-        statusField.setStyle(sudahDipakai
-                ? "-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-border-color: #bbf7d0; -fx-border-radius: 6px; -fx-background-radius: 6px;"
-                : "-fx-background-color: #fee2e2; -fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-border-color: #fecaca; -fx-border-radius: 6px; -fx-background-radius: 6px;");
+        UiHelper.setSingleStyleClass(statusField, sudahDipakai ? "badge-success" : "badge-danger", BADGE_CLASSES);
 
         if (voucher != null) {
             kodeField.setText(voucher.getKodeVoucher());
@@ -647,7 +648,7 @@ public class VoucherTableController extends BaseTableController {
         if (item.originalKode != null && !item.originalKode.trim().isEmpty()) {
             try {
                 voucherDAO.deleteVoucher(item.originalKode);
-                setStatusText(statusVoucherLabel, "Voucher " + item.originalKode + " berhasil dihapus.");
+                setStatusText(statusVoucherLabel, "Voucher " + item.originalKode + " berhasil dihapus");
             } catch (SQLException e) {
                 showAlert("Gagal Menghapus", e.getMessage());
                 return;
@@ -702,7 +703,7 @@ public class VoucherTableController extends BaseTableController {
         Menu menu = memberMenuComboBox.getValue();
 
         if (member == null) {
-            showAlert("Peringatan", "Sesi member tidak ditemukan. Silakan login ulang.");
+            showAlert("Peringatan", "Sesi member tidak ditemukan, Silakan login ulang");
             return;
         }
         if (menu == null) {
@@ -716,7 +717,7 @@ public class VoucherTableController extends BaseTableController {
                     "Poin Tidak Cukup",
                     "Poin aktif Anda (" + UiHelper.formatNumber(member.getPoin())
                             + " Poin) belum mencukupi untuk menukar "
-                            + menu.getNama() + " (" + UiHelper.formatNumber(poinButuh) + " Poin).");
+                            + menu.getNama() + " (" + UiHelper.formatNumber(poinButuh) + " Poin)");
             return;
         }
 
@@ -749,22 +750,20 @@ public class VoucherTableController extends BaseTableController {
 
         SVGPath barcodeSvg = new SVGPath();
         barcodeSvg.setContent(UiHelper.BARCODE_ICON_PATH);
-        barcodeSvg.setFill(Color.web("#DF0001"));
+        barcodeSvg.setFill(Color.web("#D9321F"));
         barcodeSvg.setScaleX(1.15);
         barcodeSvg.setScaleY(1.15);
 
         StackPane iconCircle = new StackPane(barcodeSvg);
         iconCircle.setPrefSize(48.0, 48.0);
         iconCircle.setMaxSize(48.0, 48.0);
-        iconCircle.setStyle(
-                "-fx-background-color: #fee2e2; -fx-border-color: #fecaca; "
-                        + "-fx-border-width: 1.5px; -fx-background-radius: 24px; -fx-border-radius: 24px;");
+        iconCircle.getStyleClass().add("dialog-icon-danger");
 
         Label titleLbl = new Label("BARCODE VOUCHER MENU");
-        titleLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        titleLbl.getStyleClass().add("dialog-title");
 
         Label subLbl = new Label("Tunjukkan barcode atau kode voucher di bawah ini kepada Kasir:");
-        subLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b;");
+        subLbl.getStyleClass().add("dialog-subtitle");
 
         TextField codeDisplayField = new TextField(kode);
         codeDisplayField.setEditable(false);
@@ -772,23 +771,14 @@ public class VoucherTableController extends BaseTableController {
         codeDisplayField.setAlignment(Pos.CENTER);
         codeDisplayField.setPrefWidth(230.0);
         codeDisplayField.setPrefHeight(36.0);
-        codeDisplayField.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 16px; -fx-font-weight: bold; "
-                        + "-fx-text-fill: #0f172a; -fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; "
-                        + "-fx-border-radius: 8px; -fx-background-radius: 8px;");
+        codeDisplayField.getStyleClass().add("code-display-field");
 
         Label feedbackLabel = new Label("");
-        feedbackLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
+        feedbackLabel.getStyleClass().add("status-success-label");
 
         Button btnCopy = new Button("Salin Kode");
         btnCopy.setPrefHeight(36.0);
-        String copyNormalStyle = "-fx-background-color: #1e293b; -fx-text-fill: white; -fx-font-weight: bold; "
-                + "-fx-padding: 8 14 8 14; -fx-background-radius: 8px; -fx-cursor: hand;";
-        String copyHoverStyle = "-fx-background-color: #0f172a; -fx-text-fill: white; -fx-font-weight: bold; "
-                + "-fx-padding: 8 14 8 14; -fx-background-radius: 8px; -fx-cursor: hand;";
-        btnCopy.setStyle(copyNormalStyle);
-        btnCopy.setOnMouseEntered(e -> btnCopy.setStyle(copyHoverStyle));
-        btnCopy.setOnMouseExited(e -> btnCopy.setStyle(copyNormalStyle));
+        btnCopy.getStyleClass().add("btn-dark");
         btnCopy.setOnAction(e -> {
             ClipboardContent content = new ClipboardContent();
             content.putString(kode);
@@ -801,13 +791,7 @@ public class VoucherTableController extends BaseTableController {
 
         Button btnSaveDevice = new Button("Simpan Barcode ke Device (.PNG)");
         btnSaveDevice.setPrefHeight(38.0);
-        String saveNormalStyle = "-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold; "
-                + "-fx-padding: 9 18 9 18; -fx-background-radius: 8px; -fx-cursor: hand;";
-        String saveHoverStyle = "-fx-background-color: #15803d; -fx-text-fill: white; -fx-font-weight: bold; "
-                + "-fx-padding: 9 18 9 18; -fx-background-radius: 8px; -fx-cursor: hand;";
-        btnSaveDevice.setStyle(saveNormalStyle);
-        btnSaveDevice.setOnMouseEntered(e -> btnSaveDevice.setStyle(saveHoverStyle));
-        btnSaveDevice.setOnMouseExited(e -> btnSaveDevice.setStyle(saveNormalStyle));
+        btnSaveDevice.getStyleClass().add("btn-success");
         btnSaveDevice.setOnAction(e -> {
             FileChooser fileChooser = new FileChooser();
             fileChooser.setTitle("Simpan Barcode Voucher");
@@ -827,15 +811,7 @@ public class VoucherTableController extends BaseTableController {
 
         Button btnClose = new Button("Tutup");
         btnClose.setPrefHeight(38.0);
-        String closeNormalStyle = "-fx-background-color: #f1f5f9; -fx-text-fill: #334155; -fx-border-color: #cbd5e1; "
-                + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                + "-fx-padding: 9 18 9 18; -fx-cursor: hand;";
-        String closeHoverStyle = "-fx-background-color: #e2e8f0; -fx-text-fill: #0f172a; -fx-border-color: #94a3b8; "
-                + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                + "-fx-padding: 9 18 9 18; -fx-cursor: hand;";
-        btnClose.setStyle(closeNormalStyle);
-        btnClose.setOnMouseEntered(e -> btnClose.setStyle(closeHoverStyle));
-        btnClose.setOnMouseExited(e -> btnClose.setStyle(closeNormalStyle));
+        btnClose.getStyleClass().add("back-btn");
         btnClose.setOnAction(e -> popupStage.close());
 
         HBox actionBox = new HBox(10.0, btnSaveDevice, btnClose);
@@ -843,16 +819,12 @@ public class VoucherTableController extends BaseTableController {
 
         VBox cardBox = new VBox(8.0, barcodeCanvas);
         cardBox.setAlignment(Pos.CENTER);
-        cardBox.setStyle(
-                "-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 10px; -fx-background-radius: 10px; -fx-padding: 12;");
+        cardBox.getStyleClass().add("barcode-card-box");
 
         VBox root = new VBox(12.0, iconCircle, titleLbl, subLbl, cardBox, copyBox, feedbackLabel, actionBox);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(22.0, 26.0, 22.0, 26.0));
-        root.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px; "
-                        + "-fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.22), 24, 0, 0, 8);");
+        root.getStyleClass().add("dialog-card");
 
         popupStage.setScene(UiHelper.createTransparentDialogScene(root, popupStage, null, popupStage::close, null));
         popupStage.setResizable(false);

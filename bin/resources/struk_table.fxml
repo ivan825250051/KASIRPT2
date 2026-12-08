@@ -5,6 +5,7 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
@@ -14,15 +15,13 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.control.RadioButton?>
 
-<!-- StackPane menampung tampilan transaksi baru dan tampilan riwayat struk. -->
-<StackPane xmlns="http://javafx.com/javafx/21"
-    xmlns:fx="http://javafx.com/fxml/1" fx:controller="main.java.controller.StrukTableController">
+<StackPane styleClass="app-root"
+           xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="main.java.controller.StrukTableController">
     <children>
-        <!-- ==================== 1. PANE TRANSAKSI KASIR BARU ==================== -->
-        <!-- Pane transaksi menampung form pelanggan, pemilihan menu, klaim voucher, dan keranjang. -->
-        <VBox fx:id="transaksiPane" spacing="14.0" style="-fx-background-color: #f8fafc;">
+        <VBox fx:id="transaksiPane" spacing="14.0" styleClass="app-page">
             <padding>
                 <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
             </padding>
@@ -31,8 +30,8 @@
                     <children>
                         <VBox spacing="2.0">
                             <children>
-                                <Label text="TRANSAKSI KASIR" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
-                                <Label text="Input pesanan pelanggan" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                                <Label text="TRANSAKSI KASIR" styleClass="page-title"/>
+                                <Label text="Input pesanan pelanggan" styleClass="page-subtitle"/>
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
@@ -42,21 +41,23 @@
 
                 <HBox spacing="16.0" VBox.vgrow="ALWAYS">
                     <children>
-                        <!-- PANEL KIRI: FORM PELANGGAN, PILIH MENU & VOUCHER -->
-                        <!-- Panel kiri berisi form data pelanggan, pemilihan menu, dan klaim voucher. -->
-                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="390.0" minWidth="365.0" maxWidth="405.0" style="-fx-background: #f8fafc; -fx-background-color: transparent; -fx-border-color: transparent;">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="390.0" minWidth="365.0" maxWidth="405.0" styleClass="transparent-scroll">
                             <content>
-                                <VBox spacing="12.0" style="-fx-background-color: #f8fafc; -fx-padding: 0 4 0 0;">
+                                <VBox spacing="12.0" styleClass="app-page">
+                                    <padding>
+                                        <Insets right="4.0"/>
+                                    </padding>
                                     <children>
-                                        <!-- Card pertama mengumpulkan data pelanggan dan jenis pesanan. -->
-                                        <!-- Card 1: Data Pelanggan -->
-                                        <VBox spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 16;">
+                                        <VBox spacing="10.0" styleClass="card-surface">
+                                            <padding>
+                                                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+                                            </padding>
                                             <children>
                                                 <HBox alignment="CENTER_LEFT" spacing="10.0">
                                                     <children>
-                                                        <Label text="DATA PELANGGAN" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0f172a;"/>
+                                                        <Label text="DATA PELANGGAN" styleClass="section-title"/>
                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                        <CheckBox fx:id="isMemberCheckBox" text="Member" onAction="#handleToggleMember" style="-fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                                                        <CheckBox fx:id="isMemberCheckBox" text="Member" onAction="#handleToggleMember"/>
                                                     </children>
                                                 </HBox>
                                                 <Separator/>
@@ -67,17 +68,15 @@
                                                         <ColumnConstraints hgrow="ALWAYS"/>
                                                     </columnConstraints>
                                                     <children>
-                                                        <!-- Pilihan Dine In atau Takeaway menentukan tipe pesanan pelanggan. -->
-                                                        <Label text="Tipe Pesanan:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                                                        <Label text="Tipe Pesanan:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
                                                         <HBox spacing="16.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="0">
                                                             <children>
-                                                                <RadioButton fx:id="dineInRadio" text="Dine In" style="-fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-cursor: hand;"/>
-                                                                <RadioButton fx:id="takeawayRadio" text="Takeaway" style="-fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-cursor: hand;"/>
+                                                                <RadioButton fx:id="dineInRadio" text="Dine In"/>
+                                                                <RadioButton fx:id="takeawayRadio" text="Takeaway"/>
                                                             </children>
                                                         </HBox>
 
-                                                        <!-- ID Member dan tombol Cari digunakan untuk menghubungkan transaksi dengan akun Member. -->
-                                                        <Label text="ID Member:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                                                        <Label text="ID Member:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
                                                         <HBox spacing="6.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="1">
                                                             <children>
                                                                 <TextField fx:id="idMemberField" promptText="MBR-0001" disable="true" HBox.hgrow="ALWAYS" styleClass="menu-input"/>
@@ -85,28 +84,29 @@
                                                             </children>
                                                         </HBox>
 
-                                                        <Label text="Pelanggan:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                                                        <Label text="Pelanggan:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
                                                         <TextField fx:id="namaPelangganField" promptText="Nama pelanggan" GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="menu-input"/>
 
-                                                        <Label text="No Meja:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                                                        <Label text="No Meja:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
                                                         <TextField fx:id="noMejaField" promptText="Masukkan angka 1-99" GridPane.columnIndex="1" GridPane.rowIndex="3" styleClass="menu-input"/>
                                                     </children>
                                                 </GridPane>
 
-                                                <Label fx:id="lblInfoMember" text="Status: Pelanggan Umum (Non-Member)" wrapText="true" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b; -fx-background-color: #f1f5f9; -fx-padding: 8 10 8 10; -fx-background-radius: 6px;" maxWidth="Infinity"/>
+                                                <Label fx:id="lblInfoMember" text="Status: Pelanggan Umum (Non-Member)" wrapText="true" styleClass="badge-neutral" maxWidth="Infinity"/>
                                             </children>
                                         </VBox>
 
-                                        <!-- Card kedua menyediakan pencarian, pemilihan menu, dan pengaturan jumlah pesanan. -->
-                                        <!-- Card 2: Pilih Menu Pesanan -->
-                                        <VBox spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 16;">
+                                        <VBox spacing="10.0" styleClass="card-surface">
+                                            <padding>
+                                                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+                                            </padding>
                                             <children>
-                                                <Label text="TAMBAH PESANAN MENU" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0f172a;"/>
+                                                <Label text="TAMBAH PESANAN MENU" styleClass="section-title"/>
                                                 <Separator/>
 
                                                 <VBox spacing="6.0">
                                                     <children>
-                                                        <Label text="Cari / Pilih Menu:" style="-fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                                                        <Label text="Cari / Pilih Menu:" styleClass="field-label"/>
                                                         <TextField fx:id="filterMenuField" promptText="Ketik nama menu untuk menyaring..." styleClass="menu-input"/>
                                                         <ComboBox fx:id="menuComboBox" promptText="-- Pilih Menu Restoran --" maxWidth="Infinity" styleClass="menu-input"/>
                                                     </children>
@@ -114,7 +114,7 @@
 
                                                 <HBox spacing="10.0" alignment="CENTER_LEFT">
                                                     <children>
-                                                        <Label text="Jumlah:" style="-fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                                                        <Label text="Jumlah:" styleClass="field-label"/>
                                                         <HBox fx:id="qtyStepperContainer" spacing="4.0" alignment="CENTER_LEFT"/>
                                                         <Region HBox.hgrow="ALWAYS"/>
                                                         <Button text="+ Tambah Pesanan" onAction="#handleTambahPesanan" styleClass="btn-success"/>
@@ -123,13 +123,14 @@
                                             </children>
                                         </VBox>
 
-                                        <!-- Card ketiga menyediakan input kode voucher dan tombol pemindaian barcode. -->
-                                        <!-- Card 3: Klaim Voucher & Scan Barcode -->
-                                        <VBox spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 16;">
+                                        <VBox spacing="10.0" styleClass="card-surface">
+                                            <padding>
+                                                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+                                            </padding>
                                             <children>
                                                 <HBox alignment="CENTER_LEFT" spacing="8.0">
                                                     <children>
-                                                        <Label text="KLAIM VOUCHER HADIAH" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0f172a;"/>
+                                                        <Label text="KLAIM VOUCHER HADIAH" styleClass="section-title"/>
                                                         <Region HBox.hgrow="ALWAYS"/>
                                                         <Button text="📷 Scan Barcode" onAction="#handleBukaScannerBarcode" styleClass="add-paket-item-btn"/>
                                                     </children>
@@ -149,20 +150,20 @@
                             </content>
                         </ScrollPane>
 
-                        <!-- Panel kanan menampilkan daftar item keranjang, jumlah item, subtotal, dan total pembayaran. -->
-                        <!-- PANEL KANAN: KERANJANG PESANAN MODERN -->
-                        <VBox spacing="10.0" HBox.hgrow="ALWAYS" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 16;">
+                        <VBox spacing="10.0" HBox.hgrow="ALWAYS" styleClass="card-surface">
+                            <padding>
+                                <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+                            </padding>
                             <children>
                                 <HBox alignment="CENTER_LEFT" spacing="10.0">
                                     <children>
-                                        <!-- Judul bagian keranjang dan label jumlah item yang sedang dipesan. -->
-                                        <Label text="DAFTAR KERANJANG PESANAN" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0f172a;"/>
+                                        <Label text="DAFTAR KERANJANG PESANAN" styleClass="section-title" style="-fx-font-size: 14px;"/>
                                         <Region HBox.hgrow="ALWAYS"/>
-                                        <Label fx:id="lblJumlahItemKeranjang" text="0 Item" style="-fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                                        <Label fx:id="lblJumlahItemKeranjang" text="0 Item" styleClass="pill-count"/>
                                     </children>
                                 </HBox>
 
-                                <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 28 10 18; -fx-background-radius: 8px;">
+                                <GridPane hgap="10.0" alignment="CENTER_LEFT" styleClass="table-header-compact" style="-fx-padding: 10 28 10 18;">
                                     <columnConstraints>
                                         <ColumnConstraints minWidth="150.0" prefWidth="210.0" hgrow="ALWAYS"/>
                                         <ColumnConstraints minWidth="100.0" prefWidth="110.0" maxWidth="120.0" halignment="CENTER"/>
@@ -171,18 +172,17 @@
                                         <ColumnConstraints minWidth="45.0" prefWidth="45.0" maxWidth="45.0" halignment="CENTER"/>
                                     </columnConstraints>
                                     <children>
-                                        <Label text="Nama Menu" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
-                                        <Label text="Harga" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
-                                        <Label text="Qty" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
-                                        <Label text="Subtotal" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
-                                        <Label text="Hapus" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="4"/>
+                                        <Label text="Nama Menu" styleClass="col-header-label" GridPane.columnIndex="0"/>
+                                        <Label text="Harga" styleClass="col-header-label" GridPane.columnIndex="1"/>
+                                        <Label text="Qty" styleClass="col-header-label" GridPane.columnIndex="2"/>
+                                        <Label text="Subtotal" styleClass="col-header-label" GridPane.columnIndex="3"/>
+                                        <Label text="Hapus" styleClass="col-header-label" GridPane.columnIndex="4"/>
                                     </children>
                                 </GridPane>
 
                                 <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
                                     <content>
-                                        <!-- VBox ini menjadi tempat controller menambahkan baris item keranjang secara dinamis. -->
-                                <VBox fx:id="keranjangListContainer" spacing="8.0">
+                                        <VBox fx:id="keranjangListContainer" spacing="8.0">
                                             <padding>
                                                 <Insets top="8.0" right="8.0" bottom="8.0" left="8.0"/>
                                             </padding>
@@ -192,13 +192,15 @@
 
                                 <Separator/>
 
-                                <HBox alignment="CENTER_LEFT" spacing="14.0" style="-fx-padding: 6 4 2 4;">
+                                <HBox alignment="CENTER_LEFT" spacing="14.0">
+                                    <padding>
+                                        <Insets top="6.0" right="4.0" bottom="2.0" left="4.0"/>
+                                    </padding>
                                     <children>
                                         <VBox spacing="2.0">
                                             <children>
-                                                <!-- Bagian ini menampilkan total harga serta tombol reset keranjang dan proses pembayaran. -->
-                                        <Label text="TOTAL PEMBAYARAN" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
-                                                <Label fx:id="lblTotalHarga" text="Rp 0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
+                                                <Label text="TOTAL PEMBAYARAN" styleClass="caption-label"/>
+                                                <Label fx:id="lblTotalHarga" text="Rp 0" styleClass="total-price-label"/>
                                             </children>
                                         </VBox>
                                         <Region HBox.hgrow="ALWAYS"/>
@@ -213,9 +215,7 @@
             </children>
         </VBox>
 
-        <!-- ==================== 2. PANE RIWAYAT STRUK / PESANAN ==================== -->
-        <!-- Pane riwayat menampilkan transaksi yang telah dibuat beserta detail pesanan dan status pengambilan. -->
-        <VBox fx:id="riwayatPane" spacing="12.0" visible="false" managed="false" style="-fx-background-color: #f8fafc;">
+        <VBox fx:id="riwayatPane" spacing="12.0" visible="false" managed="false" styleClass="app-page">
             <padding>
                 <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
             </padding>
@@ -224,18 +224,17 @@
                     <children>
                         <VBox spacing="2.0">
                             <children>
-                                <Label text="RIWAYAT STRUK TRANSAKSI" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
-                                <Label text="Daftar transaksi yang Anda layani beserta rincian pesanan, pemanggilan suara, dan status pengambilan." style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                                <Label text="RIWAYAT STRUK TRANSAKSI" styleClass="page-title"/>
+                                <Label text="Daftar transaksi yang Anda layani beserta rincian pesanan, pemanggilan suara, dan status pengambilan." styleClass="page-subtitle"/>
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <!-- Kolom pencarian untuk mencari riwayat berdasarkan ID transaksi, menu, atau meja. -->
                         <TextField fx:id="searchRiwayatField" promptText="Cari ID transaksi / menu / meja..." prefWidth="260.0" styleClass="menu-input"/>
                         <Button text="Refresh" onAction="#refreshData" styleClass="back-btn"/>
                     </children>
                 </HBox>
 
-                <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 32 10 22; -fx-background-radius: 8px;">
+                <GridPane hgap="10.0" alignment="CENTER_LEFT" styleClass="table-header-grid">
                     <columnConstraints>
                         <ColumnConstraints minWidth="145.0" prefWidth="155.0" maxWidth="165.0"/>
                         <ColumnConstraints minWidth="125.0" prefWidth="135.0" maxWidth="145.0" halignment="CENTER"/>
@@ -248,22 +247,20 @@
                         <ColumnConstraints minWidth="70.0" prefWidth="70.0" maxWidth="70.0" halignment="CENTER"/>
                     </columnConstraints>
                     <children>
-                        <!-- Judul kolom menjelaskan informasi yang ditampilkan pada daftar riwayat struk. -->
-                        <Label text="ID Transaksi" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
-                        <Label text="Waktu" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
-                        <Label text="Kasir" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
-                        <Label text="Pelanggan &amp; Meja" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
-                        <Label text="Total Bayar" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="4"/>
-                        <Label text="Rincian Pesanan" prefWidth="210.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="5"/>
-                        <Label text="Detail Struk" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="6"/>
-                        <Label text="Panggil" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="7"/>
-                        <Label text="Diambil" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="8"/>
+                        <Label text="ID Transaksi" styleClass="col-header-label" GridPane.columnIndex="0"/>
+                        <Label text="Waktu" styleClass="col-header-label" GridPane.columnIndex="1"/>
+                        <Label text="Kasir" styleClass="col-header-label" GridPane.columnIndex="2"/>
+                        <Label text="Pelanggan &amp; Meja" styleClass="col-header-label" GridPane.columnIndex="3"/>
+                        <Label text="Total Bayar" styleClass="col-header-label" GridPane.columnIndex="4"/>
+                        <Label text="Rincian Pesanan" prefWidth="210.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="5"/>
+                        <Label text="Detail Struk" styleClass="col-header-label" GridPane.columnIndex="6"/>
+                        <Label text="Panggil" styleClass="col-header-label" GridPane.columnIndex="7"/>
+                        <Label text="Diambil" styleClass="col-header-label" GridPane.columnIndex="8"/>
                     </children>
                 </GridPane>
 
                 <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
                     <content>
-                        <!-- VBox ini menjadi tempat controller menambahkan baris riwayat struk secara dinamis. -->
                         <VBox fx:id="riwayatListContainer" spacing="8.0">
                             <padding>
                                 <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>

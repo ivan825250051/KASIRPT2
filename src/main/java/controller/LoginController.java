@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -23,10 +24,17 @@ import main.java.model.Pelanggan;
 import main.java.model.Person;
 import main.java.util.PasswordHelper;
 import main.java.util.ResourceHelper;
+import main.java.util.ThemeManager;
 import main.java.util.UiHelper;
 import main.java.view.CustomerDisplayWindow;
 
 public class LoginController {
+    private static final String[] ERROR_LABEL_CLASSES = {
+            "status-error-label", "status-success-label"
+    };
+
+    @FXML
+    private Button themeToggleButton;
     @FXML
     private VBox roleSelectionPane;
     @FXML
@@ -103,6 +111,8 @@ public class LoginController {
 
     @FXML
     public void initialize() {
+        ThemeManager.syncToggleButton(themeToggleButton);
+
         bindPasswordPair(passwordField, passwordTextField);
         bindPasswordPair(confirmPasswordField, confirmPasswordTextField);
         bindPasswordPair(pengelolaPassField, pengelolaPassTextField);
@@ -122,6 +132,11 @@ public class LoginController {
 
         UiHelper.applyMemberIdPrefixFilter(usernameField, () -> isMemberLogin);
         resetPasswordVisibility();
+    }
+
+    @FXML
+    private void handleToggleTheme() {
+        ThemeManager.toggleTheme();
     }
 
     private void bindPasswordPair(PasswordField pf, TextField tf) {
@@ -152,7 +167,7 @@ public class LoginController {
             return;
         }
         isMemberLogin = false;
-        errorLabel.setText("");
+        clearError();
         clearAllFields();
         resetPasswordVisibility();
         setNodeVisible(loginFormPane, false);
@@ -160,7 +175,7 @@ public class LoginController {
     }
 
     private void tampilkanFormLogin() {
-        errorLabel.setText("");
+        clearError();
         clearAllFields();
         resetPasswordVisibility();
 
@@ -203,7 +218,7 @@ public class LoginController {
             return;
         }
 
-        errorLabel.setText("");
+        clearError();
         clearAllFields();
         resetPasswordVisibility();
 
@@ -236,7 +251,7 @@ public class LoginController {
         }
     }
 
-    private void setNodeVisible(javafx.scene.Node node, boolean visible) {
+    private void setNodeVisible(Node node, boolean visible) {
         if (node != null) {
             node.setVisible(visible);
             node.setManaged(visible);
@@ -360,7 +375,7 @@ public class LoginController {
                 isRegisterMode = false;
                 tampilkanFormLogin();
                 usernameField.setText(user);
-                setSuccess("Member berhasil terdaftar dengan ID: " + user + "! Silakan Sign In.");
+                setSuccess("Member berhasil terdaftar dengan ID: " + user + "! Silakan Sign In");
             } catch (SQLException e) {
                 if ("23505".equals(e.getSQLState())) {
                     setError("Gagal daftar: ID Member sudah terdaftar!");
@@ -395,7 +410,7 @@ public class LoginController {
             isRegisterMode = false;
             tampilkanFormLogin();
             usernameField.setText(user);
-            setSuccess("Kasir berhasil didaftarkan! Silakan Sign In.");
+            setSuccess("Kasir berhasil didaftarkan! Silakan Sign In");
         } catch (SQLException e) {
             if ("23505".equals(e.getSQLState())) {
                 setError("Gagal daftar: Username kasir sudah terdaftar!");
@@ -465,10 +480,7 @@ public class LoginController {
         double currentHeight = stage.getScene() != null ? stage.getScene().getHeight() : 600.0;
 
         Scene scene = new Scene(root, currentWidth, currentHeight);
-        String cssUrl = ResourceHelper.resolveUrlString("/resources/css/style.css");
-        if (cssUrl != null) {
-            scene.getStylesheets().add(cssUrl);
-        }
+        ThemeManager.registerScene(scene);
 
         stage.setTitle("Aplikasi Rock Pizza - " + activeRole);
         stage.setScene(scene);
@@ -480,13 +492,20 @@ public class LoginController {
         });
     }
 
+    private void clearError() {
+        if (errorLabel != null) {
+            errorLabel.setText("");
+            UiHelper.setSingleStyleClass(errorLabel, null, ERROR_LABEL_CLASSES);
+        }
+    }
+
     private void setError(String msg) {
-        errorLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+        UiHelper.setSingleStyleClass(errorLabel, "status-error-label", ERROR_LABEL_CLASSES);
         errorLabel.setText(msg);
     }
 
     private void setSuccess(String msg) {
-        errorLabel.setStyle("-fx-text-fill: #16a34a; -fx-font-weight: bold;");
+        UiHelper.setSingleStyleClass(errorLabel, "status-success-label", ERROR_LABEL_CLASSES);
         errorLabel.setText(msg);
     }
 }

@@ -28,6 +28,11 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 public final class WebcamScannerService {
+
+    private static final String[] STATUS_CLASSES = {
+            "status-info-label", "status-success-label", "status-error-label"
+    };
+
     private WebcamScannerService() {
     }
 
@@ -39,16 +44,14 @@ public final class WebcamScannerService {
         Process[] cameraProcessHolder = new Process[1];
 
         Label titleLbl = new Label("SCAN BARCODE VOUCHER");
-        titleLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        titleLbl.getStyleClass().add("dialog-title");
 
         Label statusScanLbl = new Label(izinkanKamera
                 ? "Menghubungkan ke kamera laptop..."
-                : "Akses kamera ditolak. Klik 'Aktifkan Kamera' atau pilih gambar barcode (.PNG).");
+                : "Akses kamera ditolak. Klik 'Aktifkan Kamera' atau pilih gambar barcode (.PNG)");
         statusScanLbl.setWrapText(true);
         statusScanLbl.setAlignment(Pos.CENTER);
-        statusScanLbl.setStyle(izinkanKamera
-                ? "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #0284c7;"
-                : "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #d97706;");
+        UiHelper.setSingleStyleClass(statusScanLbl, "status-info-label", STATUS_CLASSES);
 
         ImageView cameraView = new ImageView();
         cameraView.setFitWidth(420.0);
@@ -58,8 +61,7 @@ public final class WebcamScannerService {
         VBox cameraBox = new VBox(cameraView);
         cameraBox.setAlignment(Pos.CENTER);
         cameraBox.setPrefSize(440.0, 275.0);
-        cameraBox.setStyle(
-                "-fx-background-color: #0f172a; -fx-border-color: #cbd5e1; -fx-border-radius: 10px; -fx-background-radius: 10px;");
+        cameraBox.getStyleClass().add("camera-preview-box");
 
         Button btnPilihFile = new Button("📂 Pilih Gambar Barcode (.PNG)");
         btnPilihFile.getStyleClass().add("btn-success");
@@ -86,8 +88,8 @@ public final class WebcamScannerService {
                         scanStage.close();
                         onVoucherDetected.accept(decoded);
                     } else {
-                        statusScanLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #dc2626;");
-                        statusScanLbl.setText("✖ Barcode tidak terbaca dari gambar tersebut. Pastikan gambar jelas.");
+                        UiHelper.setSingleStyleClass(statusScanLbl, "status-error-label", STATUS_CLASSES);
+                        statusScanLbl.setText("✖ Barcode tidak terbaca dari gambar tersebut. Pastikan gambar jelas");
                     }
                 } catch (Exception ex) {
                     UiHelper.showWarningAlert(scanStage, "Gagal Membaca Gambar", ex.getMessage());
@@ -105,11 +107,12 @@ public final class WebcamScannerService {
             }
             cleanupCameraResources(cameraProcessHolder[0]);
             running.set(true);
-            statusScanLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #0284c7;");
+            UiHelper.setSingleStyleClass(statusScanLbl, "status-info-label", STATUS_CLASSES);
             statusScanLbl.setText("Menghubungkan ke kamera laptop...");
 
             Thread restartCamThread = new Thread(
-                    () -> startLiveWebcamStream(running, cameraProcessHolder, cameraView, statusScanLbl, scanStage, onVoucherDetected));
+                    () -> startLiveWebcamStream(running, cameraProcessHolder, cameraView, statusScanLbl, scanStage,
+                            onVoucherDetected));
             restartCamThread.setDaemon(true);
             restartCamThread.start();
         });
@@ -131,10 +134,7 @@ public final class WebcamScannerService {
         VBox root = new VBox(12.0, titleLbl, statusScanLbl, cameraBox, actionBox);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(22.0, 24.0, 22.0, 24.0));
-        root.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px; "
-                        + "-fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.22), 24, 0, 0, 8);");
+        root.getStyleClass().add("dialog-card");
 
         scanStage.setOnCloseRequest(e -> {
             running.set(false);
@@ -143,7 +143,8 @@ public final class WebcamScannerService {
 
         if (izinkanKamera) {
             Thread camThread = new Thread(
-                    () -> startLiveWebcamStream(running, cameraProcessHolder, cameraView, statusScanLbl, scanStage, onVoucherDetected));
+                    () -> startLiveWebcamStream(running, cameraProcessHolder, cameraView, statusScanLbl, scanStage,
+                            onVoucherDetected));
             camThread.setDaemon(true);
             camThread.start();
         }
@@ -159,22 +160,19 @@ public final class WebcamScannerService {
 
         SVGPath camSvg = new SVGPath();
         camSvg.setContent(UiHelper.CAMERA_ICON_PATH);
-        camSvg.setFill(Color.web("#0284c7"));
+        camSvg.setFill(Color.web("#D97724"));
         camSvg.setScaleX(1.25);
         camSvg.setScaleY(1.25);
 
         StackPane iconCircle = new StackPane(camSvg);
         iconCircle.setPrefSize(56.0, 56.0);
         iconCircle.setMaxSize(56.0, 56.0);
-        iconCircle.setStyle(
-                "-fx-background-color: #e0f2fe; -fx-border-color: #bae6fd; "
-                        + "-fx-border-width: 1.5px; -fx-background-radius: 28px; -fx-border-radius: 28px;");
+        iconCircle.getStyleClass().add("dialog-icon-info");
 
         Label titleLbl = new Label("Izinkan Rock Pizza mengakses kamera perangkat?");
         titleLbl.setWrapText(true);
         titleLbl.setAlignment(Pos.CENTER);
-        titleLbl.setStyle(
-                "-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-text-alignment: center;");
+        titleLbl.getStyleClass().add("dialog-title");
 
         Label badgeLbl = new Label(
                 "Aplikasi memerlukan izin kamera untuk memindai barcode voucher secara langsung di dalam aplikasi\n\n"
@@ -182,24 +180,13 @@ public final class WebcamScannerService {
         badgeLbl.setWrapText(true);
         badgeLbl.setAlignment(Pos.CENTER);
         badgeLbl.setMaxWidth(Double.MAX_VALUE);
-        badgeLbl.setStyle(
-                "-fx-background-color: #f0f9ff; -fx-text-fill: #0369a1; -fx-font-weight: bold; "
-                        + "-fx-font-size: 12px; -fx-padding: 12 14 12 14; -fx-background-radius: 10px; "
-                        + "-fx-border-color: #bae6fd; -fx-border-radius: 10px; -fx-text-alignment: center;");
+        badgeLbl.getStyleClass().add("dialog-badge-info");
 
         Button btnTolak = new Button("Tolak");
         btnTolak.setPrefHeight(38.0);
         btnTolak.setMaxWidth(Double.MAX_VALUE);
+        btnTolak.getStyleClass().add("back-btn");
         HBox.setHgrow(btnTolak, Priority.ALWAYS);
-        String tolakNormal = "-fx-background-color: #f1f5f9; -fx-text-fill: #334155; -fx-border-color: #cbd5e1; "
-                + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                + "-fx-font-size: 13px; -fx-cursor: hand;";
-        String tolakHover = "-fx-background-color: #e2e8f0; -fx-text-fill: #0f172a; -fx-border-color: #94a3b8; "
-                + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                + "-fx-font-size: 13px; -fx-cursor: hand;";
-        btnTolak.setStyle(tolakNormal);
-        btnTolak.setOnMouseEntered(e -> btnTolak.setStyle(tolakHover));
-        btnTolak.setOnMouseExited(e -> btnTolak.setStyle(tolakNormal));
         btnTolak.setOnAction(e -> {
             diizinkan.set(false);
             dialog.close();
@@ -208,14 +195,8 @@ public final class WebcamScannerService {
         Button btnIzinkan = new Button("📷 Izinkan Kamera");
         btnIzinkan.setPrefHeight(38.0);
         btnIzinkan.setMaxWidth(Double.MAX_VALUE);
+        btnIzinkan.getStyleClass().add("btn-info");
         HBox.setHgrow(btnIzinkan, Priority.ALWAYS);
-        String izinkanNormal = "-fx-background-color: #0284c7; -fx-text-fill: #ffffff; "
-                + "-fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;";
-        String izinkanHover = "-fx-background-color: #0369a1; -fx-text-fill: #ffffff; "
-                + "-fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;";
-        btnIzinkan.setStyle(izinkanNormal);
-        btnIzinkan.setOnMouseEntered(e -> btnIzinkan.setStyle(izinkanHover));
-        btnIzinkan.setOnMouseExited(e -> btnIzinkan.setStyle(izinkanNormal));
         btnIzinkan.setOnAction(e -> {
             diizinkan.set(true);
             dialog.close();
@@ -229,10 +210,7 @@ public final class WebcamScannerService {
         card.setAlignment(Pos.TOP_CENTER);
         card.setPadding(new Insets(24.0, 26.0, 22.0, 26.0));
         card.setPrefWidth(430.0);
-        card.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px; "
-                        + "-fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.22), 24, 0, 0, 8);");
+        card.getStyleClass().add("dialog-card");
 
         dialog.setScene(UiHelper.createTransparentDialogScene(card, dialog, null, () -> {
             diizinkan.set(false);
@@ -285,8 +263,7 @@ public final class WebcamScannerService {
                             if (!kameraSudahAktif) {
                                 kameraSudahAktif = true;
                                 Platform.runLater(() -> {
-                                    statusLbl.setStyle(
-                                            "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
+                                    UiHelper.setSingleStyleClass(statusLbl, "status-success-label", STATUS_CLASSES);
                                     statusLbl.setText(
                                             "📷 Kamera laptop aktif! Arahkan barcode voucher ke tengah kamera...");
                                 });
@@ -322,18 +299,18 @@ public final class WebcamScannerService {
             if (running.get() && !kameraSudahAktif) {
                 int exitCode = proc.waitFor();
                 String errMsg = exitCode == 2
-                        ? "✖ Kamera tidak terdeteksi di perangkat ini. Gunakan tombol Pilih Gambar Barcode (.PNG)."
-                        : "✖ Gagal mengakses kamera (pastikan izin kamera Windows aktif & tidak dipakai aplikasi lain).";
+                        ? "✖ Kamera tidak terdeteksi di perangkat ini. Gunakan tombol Pilih Gambar Barcode (.PNG)"
+                        : "✖ Gagal mengakses kamera (pastikan izin kamera Windows aktif & tidak dipakai aplikasi lain)";
                 Platform.runLater(() -> {
-                    statusLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #dc2626;");
+                    UiHelper.setSingleStyleClass(statusLbl, "status-error-label", STATUS_CLASSES);
                     statusLbl.setText(errMsg);
                 });
             }
         } catch (Exception ignored) {
             if (running.get()) {
                 Platform.runLater(() -> {
-                    statusLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #d97706;");
-                    statusLbl.setText("Gunakan tombol Pilih Gambar Barcode (.PNG) untuk memindai file barcode.");
+                    UiHelper.setSingleStyleClass(statusLbl, "status-info-label", STATUS_CLASSES);
+                    statusLbl.setText("Gunakan tombol Pilih Gambar Barcode (.PNG) untuk memindai file barcode");
                 });
             }
         }

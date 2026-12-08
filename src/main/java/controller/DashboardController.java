@@ -27,10 +27,12 @@ import main.java.database.PersonDAO;
 import main.java.model.Pelanggan;
 import main.java.util.PasswordHelper;
 import main.java.util.ResourceHelper;
+import main.java.util.ThemeManager;
 import main.java.util.UiHelper;
 import main.java.view.CustomerDisplayWindow;
 
 public class DashboardController {
+
     @FXML
     private Label lblActiveKasir;
     @FXML
@@ -51,6 +53,8 @@ public class DashboardController {
     private Button btnRiwayatVoucher;
     @FXML
     private Button btnDaftarMenu;
+    @FXML
+    private Button btnThemeToggle;
 
     private final PersonDAO personDAO = new PersonDAO();
     private final PengelolaUndoManager undoManager = new PengelolaUndoManager();
@@ -61,6 +65,8 @@ public class DashboardController {
     public void initialize() {
         isLoggedOut = false;
         viewCache.clear();
+        ThemeManager.syncToggleButton(btnThemeToggle);
+
         if (mainContentPane != null) {
             mainContentPane.getChildren().clear();
         }
@@ -76,10 +82,14 @@ public class DashboardController {
         }
     }
 
+    @FXML
+    private void handleToggleTheme() {
+        ThemeManager.toggleTheme();
+    }
+
     private void configureMemberDashboard() {
         if (lblActiveKasir != null) {
-            lblActiveKasir.setText("Member: " + LoginController.activeMember.getIdPelanggan() + "\n("
-                    + LoginController.activeMember.getNama() + ")");
+            lblActiveKasir.setText("Member: " + LoginController.activeMember.getNama());
         }
         if (btnVoucher != null) {
             btnVoucher.setText("Tukar Poin");
@@ -243,8 +253,8 @@ public class DashboardController {
                 btnDaftarMenu };
         for (Button btn : buttons) {
             if (btn != null) {
-                btn.getStyleClass().removeAll("sidebar-btn", "sidebar-btn-active");
-                btn.getStyleClass().add(btn == activeBtn ? "sidebar-btn-active" : "sidebar-btn");
+                UiHelper.setSingleStyleClass(btn, btn == activeBtn ? "sidebar-btn-active" : "sidebar-btn",
+                        "sidebar-btn", "sidebar-btn-active");
             }
         }
     }
@@ -325,12 +335,12 @@ public class DashboardController {
 
         VBox root = new VBox(16.0);
         root.setPadding(new Insets(22.0, 24.0, 22.0, 24.0));
-        root.setStyle("-fx-background-color: #f8fafc;");
+        root.getStyleClass().add("app-page");
 
         Label headerTitle = new Label("PENDAFTARAN MEMBER");
-        headerTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 18px; -fx-text-fill: #0f172a;");
+        headerTitle.getStyleClass().add("page-title");
         Label headerSub = new Label("Daftarkan pelanggan menjadi member secara langsung");
-        headerSub.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b;");
+        headerSub.getStyleClass().add("page-subtitle");
 
         TextField idField = new TextField();
         idField.setEditable(false);
@@ -352,7 +362,7 @@ public class DashboardController {
                 "Ulangi password akun member...");
 
         Label statusLbl = new Label("");
-        statusLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
+        statusLbl.getStyleClass().add("status-success-label");
 
         VBox listMemberBox = new VBox(8.0);
         listMemberBox.setPadding(new Insets(10.0));
@@ -383,12 +393,12 @@ public class DashboardController {
                     lblId.setPrefWidth(110.0);
 
                     Label lblNama = new Label(m.getNama());
-                    lblNama.setStyle("-fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-font-size: 13px;");
+                    lblNama.getStyleClass().add("section-title");
+                    lblNama.setStyle("-fx-font-size: 13px;");
                     HBox.setHgrow(lblNama, Priority.ALWAYS);
 
                     Label lblPoin = new Label(UiHelper.formatNumber(m.getPoin()) + " Poin");
-                    lblPoin.setStyle(
-                            "-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-padding: 5 10 5 10; -fx-background-radius: 6px;");
+                    lblPoin.getStyleClass().add("badge-success");
 
                     row.getChildren().addAll(lblId, lblNama, lblPoin);
                     listMemberBox.getChildren().add(row);
@@ -442,7 +452,6 @@ public class DashboardController {
                 String hashedPass = PasswordHelper.hash(pass);
                 personDAO.saveMember(new Pelanggan(id, nama, hashedPass, 0, 0, 0));
 
-                statusLbl.setStyle("-fx-text-fill: #16a34a; -fx-font-weight: bold;");
                 statusLbl.setText("✔ Member " + id + " (" + nama + ") berhasil didaftarkan!");
                 namaField.clear();
                 passField.clear();
@@ -465,11 +474,10 @@ public class DashboardController {
 
         VBox formCard = new VBox(14.0, formGrid, actionBox);
         formCard.setPadding(new Insets(18.0));
-        formCard.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px;");
+        formCard.getStyleClass().add("card-surface");
 
         Label listTitle = new Label("DAFTAR MEMBER TERDAFTAR");
-        listTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #334155;");
+        listTitle.getStyleClass().add("section-title");
 
         ScrollPane scrollPane = new ScrollPane(listMemberBox);
         scrollPane.setFitToWidth(true);
@@ -482,7 +490,7 @@ public class DashboardController {
 
     private Label createFormLabel(String text) {
         Label lbl = new Label(text);
-        lbl.setStyle("-fx-font-weight: bold; -fx-text-fill: #334155;");
+        lbl.getStyleClass().add("field-label");
         return lbl;
     }
 
@@ -611,10 +619,7 @@ public class DashboardController {
             Parent root = ResourceHelper.loadFxml(loader, "/resources/login_form.fxml");
 
             Scene scene = new Scene(root, currentWidth, currentHeight);
-            String cssUrl = ResourceHelper.resolveUrlString("/resources/css/style.css");
-            if (cssUrl != null) {
-                scene.getStylesheets().add(cssUrl);
-            }
+            ThemeManager.registerScene(scene);
 
             stage.setTitle("Login - Aplikasi Rock Pizza");
             stage.setScene(scene);

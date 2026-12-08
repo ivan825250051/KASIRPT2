@@ -299,7 +299,7 @@ public class PersonTableController extends BaseTableController {
         if (item.originalId != null && !item.originalId.trim().isEmpty()) {
             try {
                 personDAO.deleteMember(item.originalId);
-                setStatusText(statusMemberLabel, "Member " + item.originalId + " berhasil dihapus.");
+                setStatusText(statusMemberLabel, "Member " + item.originalId + " berhasil dihapus");
             } catch (SQLException e) {
                 showAlert("Gagal Menghapus", e.getMessage());
                 return;
@@ -412,7 +412,7 @@ public class PersonTableController extends BaseTableController {
                 setStatusText(statusMemberLabel,
                         "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
             } else {
-                setStatusText(statusMemberLabel, "Tidak ada perubahan data member yang perlu disimpan.");
+                setStatusText(statusMemberLabel, "Tidak ada perubahan data member yang perlu disimpan");
             }
         } catch (SQLException e) {
             showAlert("Gagal Menyimpan Perubahan", e.getMessage());
@@ -500,7 +500,7 @@ public class PersonTableController extends BaseTableController {
             boolean isOnline = kasir.getStatusLogin();
             statusField.setText(isOnline ? "Online" : "Offline");
             if (isOnline) {
-                statusField.setStyle("-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold;");
+                UiHelper.setSingleStyleClass(statusField, "badge-success", "menu-id-readonly", "badge-success");
             }
         } else {
             usernameField.clear();
@@ -527,7 +527,7 @@ public class PersonTableController extends BaseTableController {
         if (item.originalUsername != null && !item.originalUsername.trim().isEmpty()) {
             try {
                 personDAO.deleteKasir(item.originalUsername);
-                setStatusText(statusKasirLabel, "Kasir " + item.originalUsername + " berhasil dihapus.");
+                setStatusText(statusKasirLabel, "Kasir " + item.originalUsername + " berhasil dihapus");
             } catch (SQLException e) {
                 showAlert("Gagal Menghapus", e.getMessage());
                 return;

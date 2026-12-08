@@ -31,9 +31,11 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import main.java.util.ResourceHelper;
+import main.java.util.ThemeManager;
 import main.java.util.UiHelper;
 
 public class CustomerDisplayWindow {
+
     public static class DisplayCartItem {
         public final String namaMenu;
         public final double hargaSatuan;
@@ -105,16 +107,10 @@ public class CustomerDisplayWindow {
 
             HBox root = new HBox(18.0, leftPanel, rightPanel);
             root.setPadding(new Insets(18.0));
-            root.setStyle("-fx-background-color: #f8fafc;");
+            root.getStyleClass().add("app-root");
 
             Scene scene = new Scene(root, 1080.0, 660.0);
-            try {
-                String cssUrl = ResourceHelper.resolveUrlString("/resources/css/style.css");
-                if (cssUrl != null) {
-                    scene.getStylesheets().add(cssUrl);
-                }
-            } catch (Exception ignored) {
-            }
+            ThemeManager.registerScene(scene);
 
             allowClose = false;
             stage.setScene(scene);
@@ -243,7 +239,8 @@ public class CustomerDisplayWindow {
         emptyLbl.setTextAlignment(TextAlignment.CENTER);
         emptyLbl.setAlignment(Pos.CENTER);
         emptyLbl.setMaxWidth(Double.MAX_VALUE);
-        emptyLbl.setStyle("-fx-text-fill: #64748b; -fx-font-size: 14px; -fx-padding: 36 16 36 16;");
+        emptyLbl.getStyleClass().add("empty-state-label");
+        emptyLbl.setStyle("-fx-font-size: 14px; -fx-padding: 36 16 36 16;");
         return emptyLbl;
     }
 
@@ -251,16 +248,12 @@ public class CustomerDisplayWindow {
         VBox box = new VBox(18.0);
         box.setAlignment(Pos.CENTER);
         box.setPadding(new Insets(32.0));
-        box.setStyle(
-                "-fx-background-color: linear-gradient(to bottom right, #DF0001, #990000); "
-                        + "-fx-background-radius: 16px;");
+        box.getStyleClass().add("customer-brand-panel");
 
         StackPane logoCircle = new StackPane();
         logoCircle.setPrefSize(108.0, 108.0);
         logoCircle.setMaxSize(108.0, 108.0);
-        logoCircle.setStyle(
-                "-fx-background-color: #fee2e2; -fx-background-radius: 54px; "
-                        + "-fx-border-color: rgba(255,255,255,0.55); -fx-border-radius: 54px; -fx-border-width: 2px;");
+        logoCircle.getStyleClass().add("logo-circle");
 
         try (InputStream logoStream = ResourceHelper.openResourceStream("/resources/logo.png")) {
             if (logoStream != null) {
@@ -278,14 +271,14 @@ public class CustomerDisplayWindow {
         }
 
         Label titleLbl = new Label("ROCK PIZZA");
-        titleLbl.setStyle("-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
+        titleLbl.getStyleClass().add("brand-title");
 
         Label subLbl = new Label("Selamat Datang!");
-        subLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #fecaca;");
+        subLbl.getStyleClass().add("brand-welcome");
 
         Separator sep = new Separator();
         sep.setMaxWidth(200.0);
-        sep.setStyle("-fx-opacity: 0.35;");
+        sep.getStyleClass().add("brand-separator");
 
         Label infoLbl = new Label(
                 "Silakan periksa rincian pesanan Anda pada daftar di sebelah kanan\n\n"
@@ -293,7 +286,7 @@ public class CustomerDisplayWindow {
         infoLbl.setWrapText(true);
         infoLbl.setTextAlignment(TextAlignment.CENTER);
         infoLbl.setMaxWidth(310.0);
-        infoLbl.setStyle("-fx-font-size: 13px; -fx-text-fill: #fee2e2; -fx-line-spacing: 3px;");
+        infoLbl.getStyleClass().add("brand-desc");
 
         box.getChildren().addAll(logoCircle, titleLbl, subLbl, sep, infoLbl);
         return box;
@@ -309,43 +302,37 @@ public class CustomerDisplayWindow {
         VBox box = new VBox(14.0);
         box.setAlignment(Pos.CENTER);
         box.setPadding(new Insets(24.0));
-        box.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #DF0001; -fx-border-width: 2px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px;");
+        box.getStyleClass().add("customer-qris-pane");
 
         Label badgeLbl = new Label("SCAN QRIS UNTUK MEMBAYAR");
-        badgeLbl.setStyle(
-                "-fx-background-color: #DF0001; -fx-text-fill: #ffffff; -fx-font-weight: bold; "
-                        + "-fx-font-size: 13px; -fx-padding: 7 16 7 16; -fx-background-radius: 20px;");
+        badgeLbl.getStyleClass().add("customer-qris-badge");
 
         Label merchantLbl = new Label("ROCK PIZZA RESTORAN");
-        merchantLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        merchantLbl.getStyleClass().add("section-title");
+        merchantLbl.setStyle("-fx-font-size: 16px;");
 
         qrisImageHolder = new StackPane();
         qrisImageHolder.setPrefSize(250.0, 250.0);
         qrisImageHolder.setMaxSize(260.0, 260.0);
-        qrisImageHolder.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; "
-                        + "-fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 10;");
+        qrisImageHolder.getStyleClass().add("customer-qris-holder");
         refreshQrisGraphic();
 
         Label totalTitleLbl = new Label("TOTAL PEMBAYARAN");
-        totalTitleLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;");
+        totalTitleLbl.getStyleClass().add("caption-label");
 
         lblQrisTotal = new Label("Rp 0");
-        lblQrisTotal.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
+        lblQrisTotal.getStyleClass().add("total-price-label");
+        lblQrisTotal.setStyle("-fx-font-size: 26px;");
 
         lblQrisDetail = new Label("");
         lblQrisDetail.setWrapText(true);
         lblQrisDetail.setTextAlignment(TextAlignment.CENTER);
-        lblQrisDetail.setStyle("-fx-font-size: 12px; -fx-text-fill: #475569;");
+        lblQrisDetail.getStyleClass().add("page-subtitle");
 
         Label hintLbl = new Label("Mendukung GoPay, OVO, DANA, ShopeePay, dan Mobile Banking");
         hintLbl.setWrapText(true);
         hintLbl.setTextAlignment(TextAlignment.CENTER);
-        hintLbl.setStyle(
-                "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155; "
-                        + "-fx-background-color: #f1f5f9; -fx-padding: 8 12 8 12; -fx-background-radius: 8px;");
+        hintLbl.getStyleClass().add("customer-qris-hint");
 
         box.getChildren().addAll(badgeLbl, merchantLbl, qrisImageHolder, totalTitleLbl, lblQrisTotal, lblQrisDetail,
                 hintLbl);
@@ -356,9 +343,7 @@ public class CustomerDisplayWindow {
         VBox box = new VBox(16.0);
         box.setAlignment(Pos.CENTER);
         box.setPadding(new Insets(32.0));
-        box.setStyle(
-                "-fx-background-color: #f0fdf4; -fx-border-color: #86efac; -fx-border-width: 2px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px;");
+        box.getStyleClass().add("customer-success-pane");
 
         Label checkLbl = new Label("✔");
         checkLbl.setStyle("-fx-font-size: 40px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");
@@ -366,20 +351,22 @@ public class CustomerDisplayWindow {
         StackPane checkCircle = new StackPane(checkLbl);
         checkCircle.setPrefSize(84.0, 84.0);
         checkCircle.setMaxSize(84.0, 84.0);
-        checkCircle.setStyle("-fx-background-color: #16a34a; -fx-background-radius: 42px;");
+        checkCircle.getStyleClass().add("customer-success-circle");
 
         Label titleLbl = new Label("PEMBAYARAN BERHASIL");
-        titleLbl.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #15803d;");
+        titleLbl.getStyleClass().add("customer-success-title");
 
         lblSuccessDetail = new Label("");
         lblSuccessDetail.setWrapText(true);
         lblSuccessDetail.setTextAlignment(TextAlignment.CENTER);
-        lblSuccessDetail.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #334155;");
+        lblSuccessDetail.getStyleClass().add("field-label");
+        lblSuccessDetail.setStyle("-fx-font-size: 13px;");
 
         Label thanksLbl = new Label("Terima kasih telah berkunjung ke Rock Pizza!\nPesanan Anda sedang diproses");
         thanksLbl.setWrapText(true);
         thanksLbl.setTextAlignment(TextAlignment.CENTER);
-        thanksLbl.setStyle("-fx-font-size: 13px; -fx-text-fill: #475569;");
+        thanksLbl.getStyleClass().add("page-subtitle");
+        thanksLbl.setStyle("-fx-font-size: 13px;");
 
         box.getChildren().addAll(checkCircle, titleLbl, lblSuccessDetail, thanksLbl);
         return box;
@@ -388,15 +375,14 @@ public class CustomerDisplayWindow {
     private static VBox buildCartPanel() {
         VBox panel = new VBox(12.0);
         panel.setPadding(new Insets(18.0));
-        panel.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; "
-                        + "-fx-border-radius: 14px; -fx-background-radius: 14px;");
+        panel.getStyleClass().add("card-surface");
 
         HBox topHeader = new HBox(10.0);
         topHeader.setAlignment(Pos.CENTER_LEFT);
 
         Label titleLbl = new Label("DAFTAR KERANJANG PESANAN");
-        titleLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #0f172a;");
+        titleLbl.getStyleClass().add("section-title");
+        titleLbl.setStyle("-fx-font-size: 16px;");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -405,22 +391,17 @@ public class CustomerDisplayWindow {
         lblNamaPelanggan.setMinWidth(Region.USE_PREF_SIZE);
         lblNamaPelanggan.setVisible(false);
         lblNamaPelanggan.setManaged(false);
-        lblNamaPelanggan.setStyle(
-                "-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #15803d; "
-                        + "-fx-background-color: #dcfce7; -fx-border-color: #86efac; -fx-border-width: 1px; "
-                        + "-fx-padding: 5 12 5 12; -fx-background-radius: 14px; -fx-border-radius: 14px;");
+        lblNamaPelanggan.getStyleClass().add("pill-customer");
 
         lblJumlahItem = new Label("0 Item");
-        lblJumlahItem.setStyle(
-                "-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #475569; "
-                        + "-fx-background-color: #f1f5f9; -fx-padding: 5 12 5 12; -fx-background-radius: 14px;");
+        lblJumlahItem.getStyleClass().add("pill-count");
 
         topHeader.getChildren().addAll(titleLbl, spacer, lblJumlahItem, lblNamaPelanggan);
 
         GridPane headerGrid = new GridPane();
         headerGrid.setHgap(10.0);
         headerGrid.setAlignment(Pos.CENTER_LEFT);
-        headerGrid.setStyle("-fx-background-color: #e2e8f0; -fx-padding: 10 20 10 16; -fx-background-radius: 8px;");
+        headerGrid.getStyleClass().add("table-header-compact");
         applyCartColumnConstraints(headerGrid);
 
         headerGrid.add(createHeaderLabel("Nama Menu"), 0, 0);
@@ -434,9 +415,7 @@ public class CustomerDisplayWindow {
 
         ScrollPane scrollPane = new ScrollPane(cartListContainer);
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle(
-                "-fx-background: #f8fafc; -fx-background-color: #f8fafc; "
-                        + "-fx-border-color: #e2e8f0; -fx-border-radius: 10px; -fx-background-radius: 10px;");
+        scrollPane.getStyleClass().add("menu-list-scroll");
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
         HBox totalBox = new HBox(12.0);
@@ -445,10 +424,11 @@ public class CustomerDisplayWindow {
 
         VBox totalLeft = new VBox(2.0);
         Label totalCaption = new Label("TOTAL PEMBAYARAN");
-        totalCaption.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b;");
+        totalCaption.getStyleClass().add("caption-label");
+        totalCaption.setStyle("-fx-font-size: 12px;");
 
         lblTotalHarga = new Label("Rp 0");
-        lblTotalHarga.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
+        lblTotalHarga.getStyleClass().add("total-price-xl");
 
         totalLeft.getChildren().addAll(totalCaption, lblTotalHarga);
         totalBox.getChildren().add(totalLeft);
@@ -461,9 +441,7 @@ public class CustomerDisplayWindow {
         GridPane grid = new GridPane();
         grid.setHgap(10.0);
         grid.setAlignment(Pos.CENTER_LEFT);
-        grid.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 1px; "
-                        + "-fx-border-radius: 10px; -fx-background-radius: 10px; -fx-padding: 10 12 10 12;");
+        grid.getStyleClass().add("menu-row-card");
         applyCartColumnConstraints(grid);
 
         Label namaLbl = createCellLabel(item.namaMenu, false);
@@ -473,9 +451,8 @@ public class CustomerDisplayWindow {
                 item.isVoucher ? "GRATIS" : UiHelper.formatRupiah(item.subtotal), true);
 
         if (item.isVoucher) {
-            subLbl.setStyle(
-                    "-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold; "
-                            + "-fx-font-size: 13px; -fx-padding: 6 10 6 10; -fx-background-radius: 6px;");
+            subLbl.getStyleClass().remove("menu-id-readonly");
+            subLbl.getStyleClass().add("badge-success");
         }
 
         grid.add(namaLbl, 0, 0);
@@ -499,18 +476,13 @@ public class CustomerDisplayWindow {
 
     private static Label createHeaderLabel(String text) {
         Label lbl = new Label(text);
-        lbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #334155;");
+        lbl.getStyleClass().add("col-header-label");
         return lbl;
     }
 
     private static Label createCellLabel(String text, boolean center) {
-        Label lbl = new Label(text);
-        lbl.setWrapText(true);
-        lbl.setMaxWidth(Double.MAX_VALUE);
-        lbl.setAlignment(center ? Pos.CENTER : Pos.CENTER_LEFT);
-        lbl.setStyle(
-                "-fx-background-color: #e2e8f0; -fx-text-fill: #1e293b; -fx-font-weight: bold; "
-                        + "-fx-font-size: 13px; -fx-padding: 6 10 6 10; -fx-background-radius: 6px;");
+        Label lbl = UiHelper.createReadOnlyLabel(text, center);
+        lbl.setStyle("-fx-font-size: 13px;");
         return lbl;
     }
 
@@ -543,7 +515,7 @@ public class CustomerDisplayWindow {
         gc.setFill(Color.WHITE);
         gc.fillRect(0, 0, 220, 220);
 
-        gc.setFill(Color.web("#0f172a"));
+        gc.setFill(Color.web("#2C1810"));
         drawFinderSquare(gc, 14, 14, 48);
         drawFinderSquare(gc, 158, 14, 48);
         drawFinderSquare(gc, 14, 158, 48);
@@ -564,11 +536,11 @@ public class CustomerDisplayWindow {
 
         gc.setFill(Color.WHITE);
         gc.fillRect(66, 94, 88, 32);
-        gc.setStroke(Color.web("#DF0001"));
+        gc.setStroke(Color.web("#D9321F"));
         gc.setLineWidth(2);
         gc.strokeRect(66, 94, 88, 32);
 
-        gc.setFill(Color.web("#DF0001"));
+        gc.setFill(Color.web("#D9321F"));
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 16));
         gc.setTextAlign(TextAlignment.CENTER);
         gc.fillText("QRIS", 110, 116);
@@ -576,11 +548,11 @@ public class CustomerDisplayWindow {
     }
 
     private static void drawFinderSquare(GraphicsContext gc, double x, double y, double size) {
-        gc.setFill(Color.web("#0f172a"));
+        gc.setFill(Color.web("#2C1810"));
         gc.fillRect(x, y, size, size);
         gc.setFill(Color.WHITE);
         gc.fillRect(x + 7, y + 7, size - 14, size - 14);
-        gc.setFill(Color.web("#0f172a"));
+        gc.setFill(Color.web("#2C1810"));
         gc.fillRect(x + 14, y + 14, size - 28, size - 28);
     }
 

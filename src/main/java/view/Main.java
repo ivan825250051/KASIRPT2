@@ -9,8 +9,10 @@ import javafx.scene.control.Alert;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import main.java.util.ResourceHelper;
+import main.java.util.ThemeManager;
 
 public class Main extends Application {
+
     @Override
     public void start(Stage primaryStage) {
         try {
@@ -18,10 +20,7 @@ public class Main extends Application {
             Parent root = ResourceHelper.loadFxml(loader, "/resources/login_form.fxml");
 
             Scene scene = new Scene(root);
-            String cssUrl = ResourceHelper.resolveUrlString("/resources/css/style.css");
-            if (cssUrl != null) {
-                scene.getStylesheets().add(cssUrl);
-            }
+            ThemeManager.registerScene(scene);
 
             try (InputStream iconStream = ResourceHelper.openResourceStream("/resources/logo.png")) {
                 if (iconStream != null) {

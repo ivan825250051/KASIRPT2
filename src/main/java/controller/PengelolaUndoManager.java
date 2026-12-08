@@ -37,6 +37,10 @@ import main.java.database.UndoBackupDAO;
 import main.java.util.UiHelper;
 
 public class PengelolaUndoManager {
+    private static final String[] HISTORY_BTN_CLASSES = {
+            "history-btn", "history-btn-enabled"
+    };
+
     private final UndoBackupDAO undoBackupDAO = new UndoBackupDAO();
 
     private interface UndoableAction {
@@ -538,17 +542,7 @@ public class PengelolaUndoManager {
     }
 
     private void applyHistoryButtonStyle(Button btn, boolean enabled) {
-        if (enabled) {
-            btn.setStyle(
-                    "-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-border-color: #1d4ed8; "
-                            + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                            + "-fx-font-size: 12px; -fx-padding: 6 12 6 12; -fx-cursor: hand;");
-        } else {
-            btn.setStyle(
-                    "-fx-background-color: #dbeafe; -fx-text-fill: #2563eb; -fx-border-color: #93c5fd; "
-                            + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                            + "-fx-font-size: 12px; -fx-padding: 6 12 6 12; -fx-opacity: 0.85;");
-        }
+        UiHelper.setSingleStyleClass(btn, enabled ? "history-btn-enabled" : "history-btn", HISTORY_BTN_CLASSES);
     }
 
     private List<Node> collectAllDescendantNodes(Parent parent) {

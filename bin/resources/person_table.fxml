@@ -12,12 +12,11 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- StackPane menampung dua tampilan yang dapat ditukar, yaitu pengelolaan Member dan Kasir. -->
-<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<StackPane styleClass="app-root"
+           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="main.java.controller.PersonTableController">
     <children>
-        <!-- Pane pertama digunakan untuk melihat dan mengelola akun Member. -->
-        <VBox fx:id="memberPane" spacing="12.0" style="-fx-background-color: #f8fafc;">
+        <VBox fx:id="memberPane" spacing="12.0" styleClass="app-page">
             <padding>
                 <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
             </padding>
@@ -26,19 +25,17 @@
                     <children>
                         <VBox spacing="2.0">
                             <children>
-                                <!-- Header menandai halaman pengelolaan akun Member. -->
-                        <Label text="KELOLA MEMBER" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
-                                <Label text="Kelola akun member" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                                <Label text="KELOLA MEMBER" styleClass="page-title"/>
+                                <Label text="Kelola akun member" styleClass="page-subtitle"/>
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <!-- Kolom pencarian digunakan untuk menyaring data berdasarkan nama atau ID Member. -->
                         <TextField fx:id="searchMemberField" promptText="Cari nama / ID member..." prefWidth="240.0" styleClass="menu-input"/>
                         <Button text="+ Tambah Member" onAction="#handleTambahBarisMember" styleClass="btn-success"/>
                     </children>
                 </HBox>
 
-                <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 32 10 22; -fx-background-radius: 8px;">
+                <GridPane hgap="10.0" alignment="CENTER_LEFT" styleClass="table-header-grid">
                     <columnConstraints>
                         <ColumnConstraints minWidth="105.0" prefWidth="105.0" maxWidth="105.0"/>
                         <ColumnConstraints minWidth="140.0" prefWidth="190.0" hgrow="ALWAYS"/>
@@ -49,18 +46,16 @@
                         <ColumnConstraints minWidth="50.0" prefWidth="50.0" maxWidth="50.0" halignment="CENTER"/>
                     </columnConstraints>
                     <children>
-                        <!-- Judul kolom berikut menjelaskan data Member yang ditampilkan, seperti ID, nama, password, nomor meja, dan poin. -->
-                        <Label text="ID Member" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
-                        <Label text="Nama Member" prefWidth="190.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
-                        <Label text="Password" prefWidth="150.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
-                        <Label text="No Meja" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
-                        <Label text="Poin Aktif" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="4"/>
-                        <Label text="Akumulasi Poin" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="5"/>
-                        <Label text="Hapus" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="6"/>
+                        <Label text="ID Member" styleClass="col-header-label" GridPane.columnIndex="0"/>
+                        <Label text="Nama Member" prefWidth="190.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="1"/>
+                        <Label text="Password" prefWidth="150.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="2"/>
+                        <Label text="No Meja" styleClass="col-header-label" GridPane.columnIndex="3"/>
+                        <Label text="Poin Aktif" styleClass="col-header-label" GridPane.columnIndex="4"/>
+                        <Label text="Akumulasi Poin" styleClass="col-header-label" GridPane.columnIndex="5"/>
+                        <Label text="Hapus" styleClass="col-header-label" GridPane.columnIndex="6"/>
                     </children>
                 </GridPane>
 
-                <!-- Area bergulir untuk menampilkan baris data Member yang dibentuk oleh controller. -->
                 <ScrollPane fx:id="memberScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
                     <content>
                         <VBox fx:id="memberListContainer" spacing="8.0">
@@ -73,8 +68,7 @@
 
                 <HBox alignment="CENTER_RIGHT" spacing="12.0">
                     <children>
-                        <!-- Label ini menampilkan pesan status setelah operasi pengelolaan Member. -->
-                        <Label fx:id="statusMemberLabel" text="" style="-fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
+                        <Label fx:id="statusMemberLabel" text="" styleClass="status-success-label"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="Refresh" onAction="#refreshMemberList" styleClass="back-btn"/>
                         <Button text="Update" onAction="#handleUpdateAllMembers" styleClass="btn-warning"/>
@@ -83,8 +77,7 @@
             </children>
         </VBox>
 
-        <!-- Pane kedua digunakan untuk mengelola akun Kasir dan awalnya disembunyikan sampai dipilih oleh controller. -->
-        <VBox fx:id="kasirPane" spacing="12.0" visible="false" managed="false" style="-fx-background-color: #f8fafc;">
+        <VBox fx:id="kasirPane" spacing="12.0" visible="false" managed="false" styleClass="app-page">
             <padding>
                 <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
             </padding>
@@ -93,19 +86,17 @@
                     <children>
                         <VBox spacing="2.0">
                             <children>
-                                <!-- Header menandai halaman pengelolaan akun Kasir. -->
-                        <Label text="KELOLA KASIR" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
-                                <Label text="Kelola akun kasir" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                                <Label text="KELOLA KASIR" styleClass="page-title"/>
+                                <Label text="Kelola akun kasir" styleClass="page-subtitle"/>
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <!-- Kolom pencarian digunakan untuk menyaring data berdasarkan username Kasir. -->
                         <TextField fx:id="searchKasirField" promptText="Cari username kasir..." prefWidth="240.0" styleClass="menu-input"/>
                         <Button text="+ Tambah Kasir" onAction="#handleTambahBarisKasir" styleClass="btn-success"/>
                     </children>
                 </HBox>
 
-                <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 32 10 22; -fx-background-radius: 8px;">
+                <GridPane hgap="10.0" alignment="CENTER_LEFT" styleClass="table-header-grid">
                     <columnConstraints>
                         <ColumnConstraints minWidth="180.0" prefWidth="260.0" hgrow="ALWAYS"/>
                         <ColumnConstraints minWidth="180.0" prefWidth="260.0" hgrow="ALWAYS"/>
@@ -113,15 +104,13 @@
                         <ColumnConstraints minWidth="50.0" prefWidth="50.0" maxWidth="50.0" halignment="CENTER"/>
                     </columnConstraints>
                     <children>
-                        <!-- Judul kolom berikut menjelaskan data Kasir yang ditampilkan, yaitu username, password, status, dan hapus. -->
-                        <Label text="Username Kasir" prefWidth="260.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
-                        <Label text="Password" prefWidth="260.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
-                        <Label text="Status" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
-                        <Label text="Hapus" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
+                        <Label text="Username Kasir" prefWidth="260.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="0"/>
+                        <Label text="Password" prefWidth="260.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="1"/>
+                        <Label text="Status" styleClass="col-header-label" GridPane.columnIndex="2"/>
+                        <Label text="Hapus" styleClass="col-header-label" GridPane.columnIndex="3"/>
                     </children>
                 </GridPane>
 
-                <!-- Area bergulir untuk menampilkan baris akun Kasir yang dibuat oleh controller. -->
                 <ScrollPane fx:id="kasirScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
                     <content>
                         <VBox fx:id="kasirListContainer" spacing="8.0">
@@ -134,8 +123,7 @@
 
                 <HBox alignment="CENTER_RIGHT" spacing="12.0">
                     <children>
-                        <!-- Label ini menampilkan pesan status setelah operasi pengelolaan Kasir. -->
-                        <Label fx:id="statusKasirLabel" text="" style="-fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
+                        <Label fx:id="statusKasirLabel" text="" styleClass="status-success-label"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="Refresh" onAction="#refreshKasirList" styleClass="back-btn"/>
                         <Button text="Update" onAction="#handleUpdateAllKasir" styleClass="btn-warning"/>

@@ -8,6 +8,7 @@ import java.util.function.BooleanSupplier;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -28,12 +29,14 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.Modality;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
 public final class UiHelper {
+
     public static final String MEMBER_PREFIX = "MBR-";
     public static final String TRASH_ICON_PATH = "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z";
     public static final String WARNING_ICON_PATH = "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z";
@@ -68,6 +71,43 @@ public final class UiHelper {
         } catch (Exception e) {
             return raw;
         }
+    }
+
+    public static void setSingleStyleClass(Node node, String targetClass, String... candidates) {
+        if (node == null) {
+            return;
+        }
+        node.getStyleClass().removeAll(candidates);
+        if (targetClass != null && !targetClass.isEmpty() && !node.getStyleClass().contains(targetClass)) {
+            node.getStyleClass().add(targetClass);
+        }
+    }
+
+    public static void configureDownwardDropdown(ComboBox<?> comboBox) {
+        if (comboBox == null) {
+            return;
+        }
+        comboBox.setVisibleRowCount(6);
+        comboBox.addEventHandler(ComboBox.ON_SHOWING, e -> {
+            if (comboBox.getScene() == null || comboBox.getScene().getWindow() == null) {
+                return;
+            }
+            Bounds screenBounds = comboBox.localToScreen(comboBox.getBoundsInLocal());
+            if (screenBounds == null) {
+                return;
+            }
+            Screen targetScreen = Screen.getPrimary();
+            for (Screen s : Screen.getScreensForRectangle(
+                    screenBounds.getMinX(), screenBounds.getMinY(),
+                    Math.max(1.0, screenBounds.getWidth()), Math.max(1.0, screenBounds.getHeight()))) {
+                targetScreen = s;
+                break;
+            }
+            double availableBelow = targetScreen.getVisualBounds().getMaxY() - screenBounds.getMaxY() - 24.0;
+            int maxRowsBelow = (int) Math.floor(availableBelow / 36.0);
+            int rows = Math.max(2, Math.min(7, maxRowsBelow));
+            comboBox.setVisibleRowCount(rows);
+        });
     }
 
     public static void applyNumericOnlyFilter(TextField field, int maxDigits) {
@@ -175,7 +215,7 @@ public final class UiHelper {
     public static Button createTrashButton(Runnable onAction) {
         SVGPath trashIcon = new SVGPath();
         trashIcon.setContent(TRASH_ICON_PATH);
-        trashIcon.setFill(Color.web("#dc2626"));
+        trashIcon.setFill(Color.web("#D9321F"));
         trashIcon.setScaleX(0.85);
         trashIcon.setScaleY(0.85);
 
@@ -183,7 +223,7 @@ public final class UiHelper {
         deleteBtn.setGraphic(trashIcon);
         deleteBtn.getStyleClass().add("trash-btn");
         deleteBtn.setOnMouseEntered(e -> trashIcon.setFill(Color.WHITE));
-        deleteBtn.setOnMouseExited(e -> trashIcon.setFill(Color.web("#dc2626")));
+        deleteBtn.setOnMouseExited(e -> trashIcon.setFill(Color.web("#D9321F")));
         deleteBtn.setOnAction(e -> onAction.run());
         return deleteBtn;
     }
@@ -215,7 +255,7 @@ public final class UiHelper {
 
         SVGPath eyeSvg = new SVGPath();
         eyeSvg.setContent(EYE_SLASH_ICON);
-        eyeSvg.setFill(Color.web("#475569"));
+        eyeSvg.getStyleClass().add("eye-icon");
         eyeSvg.setScaleX(0.85);
         eyeSvg.setScaleY(0.85);
 
@@ -224,9 +264,7 @@ public final class UiHelper {
         toggleBtn.setFocusTraversable(false);
         toggleBtn.setPrefSize(38.0, 34.0);
         toggleBtn.setMinSize(38.0, 34.0);
-        toggleBtn.setStyle(
-                "-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; "
-                        + "-fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;");
+        toggleBtn.getStyleClass().add("eye-btn");
 
         toggleBtn.setOnAction(e -> {
             boolean showPlain = !tf.isVisible();
@@ -282,13 +320,19 @@ public final class UiHelper {
         makeDialogDraggable(card, dialog);
         StackPane rootWrapper = new StackPane(card);
         rootWrapper.setPadding(new Insets(20.0));
-        rootWrapper.setStyle("-fx-background-color: transparent;");
+        rootWrapper.getStyleClass().add("dialog-root-wrapper");
 
         Scene scene = new Scene(rootWrapper);
         scene.setFill(Color.TRANSPARENT);
         if (stylesheets != null && !stylesheets.isEmpty()) {
-            scene.getStylesheets().addAll(stylesheets);
+            for (String css : stylesheets) {
+                if (!scene.getStylesheets().contains(css)) {
+                    scene.getStylesheets().add(css);
+                }
+            }
         }
+        ThemeManager.registerScene(scene);
+
         scene.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE && onEscape != null) {
                 onEscape.run();
@@ -321,7 +365,7 @@ public final class UiHelper {
 
         SVGPath iconSvg = new SVGPath();
         iconSvg.setContent(isDelete ? TRASH_ICON_PATH : WARNING_ICON_PATH);
-        iconSvg.setFill(Color.web(isDelete ? "#dc2626" : "#d97706"));
+        iconSvg.setFill(Color.web(isDelete ? "#D9321F" : "#D97724"));
         double iconScale = isDelete ? 1.35 : 1.25;
         iconSvg.setScaleX(iconScale);
         iconSvg.setScaleY(iconScale);
@@ -329,17 +373,15 @@ public final class UiHelper {
         StackPane iconCircle = new StackPane(iconSvg);
         iconCircle.setPrefSize(56.0, 56.0);
         iconCircle.setMaxSize(56.0, 56.0);
-        iconCircle.setStyle(isDelete
-                ? "-fx-background-color: #fee2e2; -fx-border-color: #fecaca; "
-                        + "-fx-border-width: 1.5px; -fx-background-radius: 28px; -fx-border-radius: 28px;"
-                : "-fx-background-color: #fef3c7; -fx-border-color: #fde68a; "
-                        + "-fx-border-width: 1.5px; -fx-background-radius: 28px; -fx-border-radius: 28px;");
+        iconCircle.getStyleClass().add(isDelete ? "dialog-icon-danger" : "dialog-icon-warn");
 
         Label titleLbl = new Label(title != null ? title : "Peringatan");
         titleLbl.setWrapText(true);
         titleLbl.setAlignment(Pos.CENTER);
-        titleLbl.setStyle("-fx-font-size: " + (isDelete ? "18px" : "16px")
-                + "; -fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-text-alignment: center;");
+        titleLbl.getStyleClass().add("dialog-title");
+        if (isDelete) {
+            titleLbl.setStyle("-fx-font-size: 18px;");
+        }
 
         Label badgeLbl = null;
         if (badgeText != null && !badgeText.trim().isEmpty()) {
@@ -347,13 +389,7 @@ public final class UiHelper {
             badgeLbl.setWrapText(true);
             badgeLbl.setAlignment(Pos.CENTER);
             badgeLbl.setMaxWidth(Double.MAX_VALUE);
-            badgeLbl.setStyle(isDelete
-                    ? "-fx-background-color: #fff1f2; -fx-text-fill: #be123c; -fx-font-weight: bold; "
-                            + "-fx-font-size: 13px; -fx-padding: 10 14 10 14; -fx-background-radius: 10px; "
-                            + "-fx-border-color: #fecdd3; -fx-border-radius: 10px; -fx-text-alignment: center;"
-                    : "-fx-background-color: #fffbeb; -fx-text-fill: " + (isUpdate ? "#b45309" : "#92400e")
-                            + "; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 10 14 10 14; "
-                            + "-fx-background-radius: 10px; -fx-border-color: #fde68a; -fx-border-radius: 10px; -fx-text-alignment: center;");
+            badgeLbl.getStyleClass().add(isDelete ? "dialog-badge-danger" : "dialog-badge-warn");
         }
 
         Label msgLbl = null;
@@ -361,7 +397,7 @@ public final class UiHelper {
             msgLbl = new Label(messageText);
             msgLbl.setWrapText(true);
             msgLbl.setAlignment(Pos.CENTER);
-            msgLbl.setStyle("-fx-font-size: 13px; -fx-text-fill: #475569; -fx-text-alignment: center;");
+            msgLbl.getStyleClass().add("dialog-message");
         }
 
         HBox buttonBar;
@@ -369,16 +405,8 @@ public final class UiHelper {
             Button btnBatal = new Button("Batal");
             btnBatal.setPrefHeight(38.0);
             btnBatal.setMaxWidth(Double.MAX_VALUE);
+            btnBatal.getStyleClass().add("back-btn");
             HBox.setHgrow(btnBatal, Priority.ALWAYS);
-            String batalNormal = "-fx-background-color: #f1f5f9; -fx-text-fill: #334155; -fx-border-color: #cbd5e1; "
-                    + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                    + "-fx-font-size: 13px; -fx-cursor: hand;";
-            String batalHover = "-fx-background-color: #e2e8f0; -fx-text-fill: #0f172a; -fx-border-color: #94a3b8; "
-                    + "-fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; "
-                    + "-fx-font-size: 13px; -fx-cursor: hand;";
-            btnBatal.setStyle(batalNormal);
-            btnBatal.setOnMouseEntered(e -> btnBatal.setStyle(batalHover));
-            btnBatal.setOnMouseExited(e -> btnBatal.setStyle(batalNormal));
             btnBatal.setOnAction(e -> {
                 result.set(false);
                 dialog.close();
@@ -387,16 +415,8 @@ public final class UiHelper {
             Button btnConfirm = new Button(isDelete ? "🗑 Ya, Hapus Sekarang" : "✔ Ya, Update Sekarang");
             btnConfirm.setPrefHeight(38.0);
             btnConfirm.setMaxWidth(Double.MAX_VALUE);
+            btnConfirm.getStyleClass().add(isDelete ? "btn-danger" : "btn-warning");
             HBox.setHgrow(btnConfirm, Priority.ALWAYS);
-            String confirmNormal = isDelete
-                    ? "-fx-background-color: #dc2626; -fx-text-fill: #ffffff; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;"
-                    : "-fx-background-color: #eab308; -fx-text-fill: #0f172a; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;";
-            String confirmHover = isDelete
-                    ? "-fx-background-color: #b91c1c; -fx-text-fill: #ffffff; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;"
-                    : "-fx-background-color: #ca8a04; -fx-text-fill: #ffffff; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;";
-            btnConfirm.setStyle(confirmNormal);
-            btnConfirm.setOnMouseEntered(e -> btnConfirm.setStyle(confirmHover));
-            btnConfirm.setOnMouseExited(e -> btnConfirm.setStyle(confirmNormal));
             btnConfirm.setOnAction(e -> {
                 result.set(true);
                 dialog.close();
@@ -407,11 +427,7 @@ public final class UiHelper {
             Button btnOk = new Button("Mengerti");
             btnOk.setPrefHeight(38.0);
             btnOk.setMinWidth(140.0);
-            String okNormal = "-fx-background-color: #DF0001; -fx-text-fill: #ffffff; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;";
-            String okHover = "-fx-background-color: #b80001; -fx-text-fill: #ffffff; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand;";
-            btnOk.setStyle(okNormal);
-            btnOk.setOnMouseEntered(e -> btnOk.setStyle(okHover));
-            btnOk.setOnMouseExited(e -> btnOk.setStyle(okNormal));
+            btnOk.getStyleClass().add("btn-primary");
             btnOk.setOnAction(e -> {
                 result.set(true);
                 dialog.close();
@@ -434,10 +450,7 @@ public final class UiHelper {
         card.setAlignment(Pos.TOP_CENTER);
         card.setPadding(new Insets(24.0, 26.0, 22.0, 26.0));
         card.setPrefWidth(isConfirm ? 430.0 : 410.0);
-        card.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px; "
-                        + "-fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.22), 24, 0, 0, 8);");
+        card.getStyleClass().add("dialog-card");
 
         Runnable onEscape = () -> {
             result.set(false);

@@ -11,33 +11,28 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- VBox menjadi wadah utama halaman pengelolaan menu dan dikendalikan oleh MenuTableController. -->
-<VBox spacing="12.0" style="-fx-background-color: #f8fafc;"
+<VBox spacing="12.0" styleClass="app-page"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="main.java.controller.MenuTableController">
     <padding>
         <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
     </padding>
     <children>
-        <!-- Bagian header menampilkan judul halaman, kolom pencarian, dan tombol tambah menu. -->
         <HBox alignment="CENTER_LEFT" spacing="12.0">
             <children>
                 <VBox spacing="2.0">
                     <children>
-                        <Label text="KELOLA MENU" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
-                        <Label text="Kelola menu satuan &amp; menu paket" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                        <Label text="KELOLA MENU" styleClass="page-title"/>
+                        <Label text="Kelola menu satuan &amp; menu paket" styleClass="page-subtitle"/>
                     </children>
                 </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <!-- Kolom ini digunakan untuk memasukkan kata pencarian nama menu. -->
                 <TextField fx:id="searchField" promptText="Cari nama menu..." prefWidth="240.0" styleClass="menu-input"/>
-                <!-- Tombol ini memanggil handler untuk menambahkan baris menu baru ke tampilan. -->
                 <Button text="+ Tambah Menu" onAction="#handleTambahBaris" styleClass="btn-success"/>
             </children>
         </HBox>
 
-        <!-- GridPane membentuk baris judul kolom sebagai panduan untuk daftar menu di bawahnya. -->
-        <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 32 10 22; -fx-background-radius: 8px;">
+        <GridPane hgap="10.0" alignment="CENTER_LEFT" styleClass="table-header-grid">
             <columnConstraints>
                 <ColumnConstraints minWidth="105.0" prefWidth="105.0" maxWidth="105.0"/>
                 <ColumnConstraints minWidth="80.0" prefWidth="80.0" maxWidth="80.0"/>
@@ -49,21 +44,19 @@
                 <ColumnConstraints minWidth="50.0" prefWidth="50.0" maxWidth="50.0" halignment="CENTER"/>
             </columnConstraints>
             <children>
-                <Label text="Tipe" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
-                <Label text="ID Menu" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
-                <Label text="Nama Menu" prefWidth="160.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
-                <Label text="Harga (Rp)" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
-                <Label text="Deskripsi" prefWidth="160.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="4"/>
-                <Label text="Kategori / Isi Paket" prefWidth="240.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="5"/>
-                <Label text="Tersedia" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="6"/>
-                <Label text="Hapus" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="7"/>
+                <Label text="Tipe" styleClass="col-header-label" GridPane.columnIndex="0"/>
+                <Label text="ID Menu" styleClass="col-header-label" GridPane.columnIndex="1"/>
+                <Label text="Nama Menu" prefWidth="160.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="2"/>
+                <Label text="Harga (Rp)" styleClass="col-header-label" GridPane.columnIndex="3"/>
+                <Label text="Deskripsi" prefWidth="160.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="4"/>
+                <Label text="Kategori / Isi Paket" prefWidth="240.0" maxWidth="Infinity" styleClass="col-header-label" GridPane.columnIndex="5"/>
+                <Label text="Tersedia" styleClass="col-header-label" GridPane.columnIndex="6"/>
+                <Label text="Hapus" styleClass="col-header-label" GridPane.columnIndex="7"/>
             </children>
         </GridPane>
 
-        <!-- ScrollPane menyediakan area bergulir untuk menampilkan daftar menu yang dibuat secara dinamis. -->
         <ScrollPane fx:id="menuScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
             <content>
-                <!-- Controller menambahkan komponen atau baris data menu ke dalam VBox ini. -->
                 <VBox fx:id="menuListContainer" spacing="8.0">
                     <padding>
                         <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
@@ -72,11 +65,9 @@
             </content>
         </ScrollPane>
 
-        <!-- Bagian bawah menampilkan informasi status serta tombol refresh dan update data menu. -->
         <HBox alignment="CENTER_RIGHT" spacing="12.0">
             <children>
-                <!-- Label ini digunakan untuk menampilkan pesan status setelah operasi menu. -->
-                <Label fx:id="statusInfoLabel" text="" style="-fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
+                <Label fx:id="statusInfoLabel" text="" styleClass="status-success-label"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="Refresh" onAction="#refreshList" styleClass="back-btn"/>
                 <Button text="Update" onAction="#handleUpdateAll" styleClass="btn-warning"/>

@@ -51,6 +51,15 @@ import main.java.util.WebcamScannerService;
 import main.java.view.CustomerDisplayWindow;
 
 public class StrukTableController extends BaseTableController {
+
+    private static final String[] MEMBER_INFO_CLASSES = {
+            "badge-neutral", "badge-info", "badge-success", "badge-danger"
+    };
+
+    private static final String[] STATUS_BADGE_CLASSES = {
+            "menu-id-readonly", "badge-success", "badge-danger"
+    };
+
     @FXML
     private VBox transaksiPane;
     @FXML
@@ -347,7 +356,7 @@ public class StrukTableController extends BaseTableController {
     private void addHeaderLabels(GridPane grid, String... titles) {
         for (int i = 0; i < titles.length; i++) {
             Label lbl = new Label(titles[i]);
-            lbl.setStyle("-fx-font-weight: bold; -fx-text-fill: #334155;");
+            lbl.getStyleClass().add("col-header-label");
             grid.add(lbl, i, 0);
         }
     }
@@ -429,6 +438,7 @@ public class StrukTableController extends BaseTableController {
         if (menuComboBox == null) {
             return;
         }
+        UiHelper.configureDownwardDropdown(menuComboBox);
         menuComboBox.setCellFactory(param -> new ListCell<Menu>() {
             @Override
             protected void updateItem(Menu item, boolean empty) {
@@ -516,9 +526,8 @@ public class StrukTableController extends BaseTableController {
         if (isMember) {
             idMemberField.setText(UiHelper.MEMBER_PREFIX);
             namaPelangganField.clear();
-            lblInfoMember.setStyle(
-                    "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #0284c7; -fx-background-color: #e0f2fe; -fx-padding: 8 10 8 10; -fx-background-radius: 6px;");
-            lblInfoMember.setText("Ketik 4 digit ID Member lalu tekan Enter atau klik Cari.");
+            UiHelper.setSingleStyleClass(lblInfoMember, "badge-info", MEMBER_INFO_CLASSES);
+            lblInfoMember.setText("Ketik 4 digit ID Member lalu tekan Enter atau klik Cari");
             Platform.runLater(() -> {
                 idMemberField.requestFocus();
                 idMemberField.positionCaret(idMemberField.getText().length());
@@ -527,8 +536,7 @@ public class StrukTableController extends BaseTableController {
             activeMember = null;
             idMemberField.clear();
             namaPelangganField.clear();
-            lblInfoMember.setStyle(
-                    "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b; -fx-background-color: #f1f5f9; -fx-padding: 8 10 8 10; -fx-background-radius: 6px;");
+            UiHelper.setSingleStyleClass(lblInfoMember, "badge-neutral", MEMBER_INFO_CLASSES);
             lblInfoMember.setText("Status: Pelanggan Umum (Non-Member)");
         }
     }
@@ -546,15 +554,13 @@ public class StrukTableController extends BaseTableController {
             if (p != null) {
                 activeMember = p;
                 namaPelangganField.setText(p.getNama());
-                lblInfoMember.setStyle(
-                        "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #16a34a; -fx-background-color: #dcfce7; -fx-padding: 8 10 8 10; -fx-background-radius: 6px;");
+                UiHelper.setSingleStyleClass(lblInfoMember, "badge-success", MEMBER_INFO_CLASSES);
                 lblInfoMember.setText("✔ Member Ditemukan: " + p.getNama() + " | Poin Aktif: "
                         + UiHelper.formatNumber(p.getPoin()) + " Poin");
             } else {
                 activeMember = null;
                 namaPelangganField.clear();
-                lblInfoMember.setStyle(
-                        "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #dc2626; -fx-background-color: #fee2e2; -fx-padding: 8 10 8 10; -fx-background-radius: 6px;");
+                UiHelper.setSingleStyleClass(lblInfoMember, "badge-danger", MEMBER_INFO_CLASSES);
                 lblInfoMember.setText("✖ Member dengan ID " + idCari + " tidak ditemukan!");
             }
         } catch (SQLException e) {
@@ -629,7 +635,7 @@ public class StrukTableController extends BaseTableController {
 
             Menu hadiah = v.getMenu();
             if (hadiah == null) {
-                showAlert("Error Voucher", "Menu hadiah untuk voucher ini tidak ditemukan.");
+                showAlert("Error Voucher", "Menu hadiah untuk voucher ini tidak ditemukan");
                 return false;
             }
 
@@ -661,7 +667,7 @@ public class StrukTableController extends BaseTableController {
 
         if (keranjangEntries.isEmpty()) {
             Label emptyLbl = new Label("Keranjang pesanan masih kosong\nSilakan pilih menu atau scan barcode voucher");
-            emptyLbl.setStyle("-fx-text-fill: #64748b; -fx-font-size: 13px; -fx-padding: 24;");
+            emptyLbl.getStyleClass().add("empty-state-label");
             keranjangListContainer.getChildren().add(emptyLbl);
         } else {
             for (CartEntry entry : keranjangEntries) {
@@ -750,7 +756,7 @@ public class StrukTableController extends BaseTableController {
         TextField subtotalField = createReadOnlyTextField(
                 entry.isVoucher ? "GRATIS" : UiHelper.formatRupiah(subtotal), true);
         if (entry.isVoucher) {
-            subtotalField.setStyle("-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold;");
+            UiHelper.setSingleStyleClass(subtotalField, "badge-success", STATUS_BADGE_CLASSES);
         }
 
         Button deleteBtn = UiHelper.createTrashButton(() -> {
@@ -867,6 +873,7 @@ public class StrukTableController extends BaseTableController {
                 Pelanggan updatedMember = personDAO.cariMember(activeMember.getIdPelanggan());
                 if (updatedMember != null) {
                     activeMember = updatedMember;
+                    UiHelper.setSingleStyleClass(lblInfoMember, "badge-success", MEMBER_INFO_CLASSES);
                     lblInfoMember.setText("✔ Member: " + activeMember.getNama() + " | Poin Baru: "
                             + UiHelper.formatNumber(activeMember.getPoin()) + " Poin");
                 }
@@ -901,42 +908,37 @@ public class StrukTableController extends BaseTableController {
 
         SVGPath qrSvg = new SVGPath();
         qrSvg.setContent(UiHelper.QR_ICON_PATH);
-        qrSvg.setFill(Color.web("#16a34a"));
+        qrSvg.setFill(Color.web("#3F8C35"));
         qrSvg.setScaleX(1.25);
         qrSvg.setScaleY(1.25);
 
         StackPane iconCircle = new StackPane(qrSvg);
         iconCircle.setPrefSize(56.0, 56.0);
         iconCircle.setMaxSize(56.0, 56.0);
-        iconCircle.setStyle(
-                "-fx-background-color: #dcfce7; -fx-border-color: #bbf7d0; "
-                        + "-fx-border-width: 1.5px; -fx-background-radius: 28px; -fx-border-radius: 28px;");
+        iconCircle.getStyleClass().add("dialog-icon-success");
 
         Label titleLbl = new Label("MENUNGGU PEMBAYARAN QRIS");
-        titleLbl.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        titleLbl.getStyleClass().add("dialog-title");
 
         Label subLbl = new Label(
                 "Kode QRIS sedang ditampilkan pada layar pelanggan\nKonfirmasi setelah pembayaran masuk");
         subLbl.setWrapText(true);
         subLbl.setAlignment(Pos.CENTER);
-        subLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-text-alignment: center;");
+        subLbl.getStyleClass().add("dialog-subtitle");
 
         Label totalLbl = new Label(UiHelper.formatRupiah(struk.getTotalHarga()));
-        totalLbl.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
+        totalLbl.getStyleClass().add("total-price-label");
 
         Label infoLbl = new Label(struk.getFormattedPelanggan() + "\nNo. Transaksi: " + struk.getIdTransaksi());
         infoLbl.setWrapText(true);
         infoLbl.setAlignment(Pos.CENTER);
-        infoLbl.setStyle(
-                "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #334155; -fx-text-alignment: center;");
+        infoLbl.getStyleClass().add("field-label");
+        infoLbl.setStyle("-fx-text-alignment: center;");
 
         VBox infoCard = new VBox(6.0, totalLbl, infoLbl);
         infoCard.setAlignment(Pos.CENTER);
         infoCard.setMaxWidth(Double.MAX_VALUE);
-        infoCard.setPadding(new Insets(14.0, 18.0, 14.0, 18.0));
-        infoCard.setStyle(
-                "-fx-background-color: #f0fdf4; -fx-border-color: #bbf7d0; "
-                        + "-fx-border-radius: 10px; -fx-background-radius: 10px;");
+        infoCard.getStyleClass().add("dialog-badge-success");
 
         Button btnBatal = new Button("Batal");
         btnBatal.getStyleClass().add("back-btn");
@@ -966,10 +968,7 @@ public class StrukTableController extends BaseTableController {
         card.setAlignment(Pos.TOP_CENTER);
         card.setPadding(new Insets(24.0, 26.0, 22.0, 26.0));
         card.setPrefWidth(420.0);
-        card.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px; "
-                        + "-fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.22), 24, 0, 0, 8);");
+        card.getStyleClass().add("dialog-card");
 
         Scene activeScene = getActiveScene();
         List<String> stylesheets = activeScene != null ? activeScene.getStylesheets() : null;
@@ -1062,14 +1061,14 @@ public class StrukTableController extends BaseTableController {
         if (riwayatListContainer.getChildren().isEmpty()) {
             String emptyMsg;
             if (isPengelolaMode()) {
-                emptyMsg = "Tidak ada data transaksi kasir yang ditemukan.";
+                emptyMsg = "Tidak ada data transaksi kasir yang ditemukan";
             } else if (isMemberMode()) {
-                emptyMsg = "Belum ada riwayat pesanan untuk akun member Anda.";
+                emptyMsg = "Belum ada riwayat pesanan untuk akun member Anda";
             } else {
-                emptyMsg = "Belum ada data riwayat struk transaksi untuk akun kasir Anda.";
+                emptyMsg = "Belum ada data riwayat struk transaksi untuk akun kasir Anda";
             }
             Label emptyLbl = new Label(emptyMsg);
-            emptyLbl.setStyle("-fx-text-fill: #64748b; -fx-font-size: 13px; -fx-padding: 20;");
+            emptyLbl.getStyleClass().add("empty-state-label");
             riwayatListContainer.getChildren().add(emptyLbl);
         }
     }
@@ -1077,23 +1076,19 @@ public class StrukTableController extends BaseTableController {
     private HBox createKasirGroupHeader(String kasirName, int jumlahTransaksi, double totalOmzet) {
         HBox box = new HBox(12.0);
         box.setAlignment(Pos.CENTER_LEFT);
-        box.setStyle(
-                "-fx-background-color: #fee2e2; -fx-border-color: #fca5a5; -fx-border-radius: 8px; "
-                        + "-fx-background-radius: 8px; -fx-padding: 8 16 8 16;");
+        box.getStyleClass().add("kasir-group-header");
 
         Label nameLbl = new Label("👤 KASIR: " + kasirName.toUpperCase());
-        nameLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #991b1b;");
+        nameLbl.getStyleClass().add("kasir-group-title");
 
         Label countBadge = new Label(jumlahTransaksi + " Transaksi");
-        countBadge.setStyle(
-                "-fx-background-color: #ffffff; -fx-text-fill: #b91c1c; -fx-font-weight: bold; "
-                        + "-fx-font-size: 11px; -fx-padding: 3 10 3 10; -fx-background-radius: 12px;");
+        countBadge.getStyleClass().add("kasir-group-count");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Label omzetLbl = new Label("Total Transaksi Kasir: " + UiHelper.formatRupiah(totalOmzet));
-        omzetLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #16a34a;");
+        omzetLbl.getStyleClass().add("kasir-group-omzet");
 
         box.getChildren().addAll(nameLbl, countBadge, spacer, omzetLbl);
         return box;
@@ -1128,8 +1123,7 @@ public class StrukTableController extends BaseTableController {
         Label waktuLbl = UiHelper.createReadOnlyLabel(waktu, true);
         Label pelangganLbl = UiHelper.createReadOnlyLabel(pelanggan, false);
         Label totalLbl = UiHelper.createReadOnlyLabel(totalText, true);
-        totalLbl.setStyle(
-                "-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-padding: 6 10 6 10;");
+        UiHelper.setSingleStyleClass(totalLbl, "badge-success", STATUS_BADGE_CLASSES);
         Label pesananLbl = UiHelper.createReadOnlyLabel(formattedPesanan, false);
 
         Button btnCetak = new Button("🖨 Lihat & Cetak");
@@ -1209,13 +1203,12 @@ public class StrukTableController extends BaseTableController {
             Button btnPanggil = new Button("🔊 Panggil");
             btnPanggil.setMaxWidth(Double.MAX_VALUE);
             btnPanggil.setMinWidth(Region.USE_PREF_SIZE);
-            btnPanggil.setStyle(VoiceAnnouncementService.STYLE_BTN_PANGGIL_IDLE);
+            VoiceAnnouncementService.applyIdleStyle(btnPanggil);
             btnPanggil.setDisable(sudahDiambilAwal);
             btnPanggil.setOnAction(e -> VoiceAnnouncementService.panggilPesanan(s, btnPanggil));
 
             CheckBox cbDiambil = new CheckBox();
             cbDiambil.setSelected(sudahDiambilAwal);
-            cbDiambil.setStyle("-fx-cursor: hand;");
             cbDiambil.selectedProperty().addListener((obs, oldVal, newVal) -> {
                 btnPanggil.setDisable(newVal);
                 s.setSudahDiambil(newVal);
@@ -1241,9 +1234,8 @@ public class StrukTableController extends BaseTableController {
 
     private Label createStatusDiambilBadge(boolean sudahDiambil) {
         Label statusAmbilLbl = UiHelper.createReadOnlyLabel(sudahDiambil ? "Sudah Diambil" : "Belum Diambil", true);
-        statusAmbilLbl.setStyle(sudahDiambil
-                ? "-fx-background-color: #dcfce7; -fx-text-fill: #16a34a; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-border-color: #bbf7d0; -fx-border-radius: 6px; -fx-padding: 6 10 6 10;"
-                : "-fx-background-color: #fee2e2; -fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-border-color: #fecaca; -fx-border-radius: 6px; -fx-padding: 6 10 6 10;");
+        UiHelper.setSingleStyleClass(statusAmbilLbl, sudahDiambil ? "badge-success" : "badge-danger",
+                STATUS_BADGE_CLASSES);
         return statusAmbilLbl;
     }
 

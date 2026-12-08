@@ -31,6 +31,7 @@ import main.java.model.ItemPesanan;
 import main.java.model.Struk;
 
 public final class ReceiptPrinterService {
+
     private static final DateTimeFormatter WAKTU_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private ReceiptPrinterService() {
@@ -39,32 +40,32 @@ public final class ReceiptPrinterService {
     public static void showPrintReceiptPopup(Window owner, List<String> stylesheets, Struk struk) {
         File invoiceFile = generateInvoiceHtmlFile(struk);
 
-        Stage printStage = UiHelper.createTransparentModalStage(owner, "Cetak Struk Transaksi - " + struk.getIdTransaksi());
+        Stage printStage = UiHelper.createTransparentModalStage(owner,
+                "Cetak Struk Transaksi - " + struk.getIdTransaksi());
 
         SVGPath receiptSvg = new SVGPath();
         receiptSvg.setContent(UiHelper.RECEIPT_ICON_PATH);
-        receiptSvg.setFill(Color.web("#DF0001"));
+        receiptSvg.setFill(Color.web("#D9321F"));
         receiptSvg.setScaleX(1.1);
         receiptSvg.setScaleY(1.1);
 
         StackPane iconCircle = new StackPane(receiptSvg);
         iconCircle.setPrefSize(46.0, 46.0);
         iconCircle.setMaxSize(46.0, 46.0);
-        iconCircle.setStyle(
-                "-fx-background-color: #fee2e2; -fx-border-color: #fecaca; "
-                        + "-fx-border-width: 1.5px; -fx-background-radius: 23px; -fx-border-radius: 23px;");
+        iconCircle.getStyleClass().add("dialog-icon-danger");
 
         Label headerTitle = new Label("CETAK STRUK TRANSAKSI");
-        headerTitle.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        headerTitle.getStyleClass().add("dialog-title");
+        headerTitle.setStyle("-fx-font-size: 15px;");
 
-        VBox receiptPaperNode = buildPrintableReceiptNode(struk);
+        VBox receiptPaperNode = buildPreviewReceiptNode(struk);
         ScrollPane previewScroll = new ScrollPane(receiptPaperNode);
         previewScroll.setFitToWidth(true);
         previewScroll.setPrefViewportHeight(390.0);
-        previewScroll.setStyle("-fx-background-color: transparent; -fx-border-color: #cbd5e1; -fx-border-radius: 8px;");
+        previewScroll.getStyleClass().add("receipt-preview-scroll");
 
-        Label statusPrintLbl = new Label("✔ File invoice.html telah diperbarui dan siap dicetak.");
-        statusPrintLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
+        Label statusPrintLbl = new Label("✔ File invoice.html telah diperbarui dan siap dicetak");
+        statusPrintLbl.getStyleClass().add("status-success-label");
 
         Button btnHardwarePrint = new Button("🖨 Cetak");
         btnHardwarePrint.getStyleClass().add("btn-primary");
@@ -73,7 +74,7 @@ public final class ReceiptPrinterService {
             PrinterJob job = PrinterJob.createPrinterJob();
             if (job == null) {
                 UiHelper.showWarningAlert(printStage, "Printer Tidak Ditemukan",
-                        "Tidak ada layanan printer yang terdeteksi di perangkat ini. Anda tetap dapat mencetak melalui invoice.html.");
+                        "Tidak ada layanan printer yang terdeteksi di perangkat ini. Anda tetap dapat mencetak melalui invoice.html");
                 return;
             }
             boolean proceed = job.showPrintDialog(printStage);
@@ -90,7 +91,8 @@ public final class ReceiptPrinterService {
                     job.endJob();
                     statusPrintLbl.setText("✔ Struk berhasil dikirim ke antrean Printer!");
                 } else {
-                    UiHelper.showWarningAlert(printStage, "Gagal Mencetak", "Proses pencetakan ke printer dibatalkan atau gagal.");
+                    UiHelper.showWarningAlert(printStage, "Gagal Mencetak",
+                            "Proses pencetakan ke printer dibatalkan atau gagal");
                 }
             }
         });
@@ -123,45 +125,53 @@ public final class ReceiptPrinterService {
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(20.0, 24.0, 20.0, 24.0));
         root.setPrefWidth(445.0);
-        root.setStyle(
-                "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; "
-                        + "-fx-background-radius: 16px; -fx-border-radius: 16px; "
-                        + "-fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.22), 24, 0, 0, 8);");
+        root.getStyleClass().add("dialog-card");
 
         printStage.setScene(UiHelper.createTransparentDialogScene(root, printStage, stylesheets, printStage::close, null));
         printStage.setResizable(false);
         printStage.showAndWait();
     }
 
+    public static VBox buildPreviewReceiptNode(Struk struk) {
+        return buildReceiptNode(struk, false);
+    }
+
     public static VBox buildPrintableReceiptNode(Struk struk) {
+        return buildReceiptNode(struk, true);
+    }
+
+    private static VBox buildReceiptNode(Struk struk, boolean forceLightForPrint) {
         VBox paper = new VBox(8.0);
         paper.setPrefWidth(340.0);
         paper.setAlignment(Pos.TOP_CENTER);
         paper.setPadding(new Insets(18.0, 20.0, 18.0, 20.0));
-        paper.setStyle("-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 1px;");
+        if (forceLightForPrint) {
+            paper.setStyle("-fx-background-color: #ffffff; -fx-border-color: #e4d6c4; -fx-border-width: 1px;");
+        } else {
+            paper.getStyleClass().add("receipt-paper");
+        }
 
         Label restoTitle = new Label("ROCK PIZZA RESTORAN");
-        restoTitle.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        applyReceiptStyle(restoTitle, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2c1810;",
+                "receipt-title");
 
         Label restoSub = new Label("Jl. Letjen S. Parman No. 1, Jakarta Barat\nTelp: (021) 555-0199");
-        restoSub.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #475569; -fx-text-alignment: center;");
+        applyReceiptStyle(restoSub, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #5c4334; -fx-text-alignment: center;",
+                "receipt-sub");
 
-        Label dashed1 = new Label("----------------------------------------");
-        dashed1.setStyle("-fx-font-family: 'Consolas', monospace; -fx-text-fill: #64748b;");
-
+        Label dashed1 = createDashedLine(forceLightForPrint);
         String waktuStr = resolveWaktu(struk);
 
         VBox metaBox = new VBox(3.0);
         metaBox.setAlignment(Pos.CENTER_LEFT);
         metaBox.getChildren().addAll(
-                createReceiptMetaLine("No Transaksi", struk.getIdTransaksi()),
-                createReceiptMetaLine("Waktu", waktuStr),
-                createReceiptMetaLine("Pelanggan", struk.getFormattedPelanggan()));
+                createReceiptMetaLine("No Transaksi", struk.getIdTransaksi(), forceLightForPrint),
+                createReceiptMetaLine("Waktu", waktuStr, forceLightForPrint),
+                createReceiptMetaLine("Pelanggan", struk.getFormattedPelanggan(), forceLightForPrint));
 
-        Label dashed2 = new Label("----------------------------------------");
-        dashed2.setStyle("-fx-font-family: 'Consolas', monospace; -fx-text-fill: #64748b;");
+        Label dashed2 = createDashedLine(forceLightForPrint);
 
         VBox itemsBox = new VBox(6.0);
         itemsBox.setAlignment(Pos.CENTER_LEFT);
@@ -176,20 +186,23 @@ public final class ReceiptPrinterService {
                 boolean isGratis = item.isGratis();
 
                 Label itemTitle = new Label(nama);
-                itemTitle.setStyle(
-                        "-fx-font-family: 'Consolas', monospace; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+                applyReceiptStyle(itemTitle, forceLightForPrint,
+                        "-fx-font-family: 'Consolas', monospace; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #2c1810;",
+                        "receipt-item-title");
 
                 HBox itemDetail = new HBox();
                 Label qtyPrice = new Label("  " + qty + " x Rp " + UiHelper.formatNumber(isGratis ? 0 : hargaSatuan));
-                qtyPrice.setStyle(
-                        "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #334155;");
+                applyReceiptStyle(qtyPrice, forceLightForPrint,
+                        "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #5c4334;",
+                        "receipt-muted");
 
                 Region spacer = new Region();
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
                 Label subLbl = new Label(isGratis ? "GRATIS" : "Rp " + UiHelper.formatNumber(sub));
-                subLbl.setStyle(
-                        "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+                applyReceiptStyle(subLbl, forceLightForPrint,
+                        "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #2c1810;",
+                        "receipt-value");
 
                 itemDetail.getChildren().addAll(qtyPrice, spacer, subLbl);
                 itemsBox.getChildren().addAll(itemTitle, itemDetail);
@@ -197,41 +210,65 @@ public final class ReceiptPrinterService {
         } else {
             Label summaryFallback = new Label(struk.getRingkasanPesanan());
             summaryFallback.setWrapText(true);
-            summaryFallback.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #0f172a;");
+            applyReceiptStyle(summaryFallback, forceLightForPrint,
+                    "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #2c1810;",
+                    "receipt-value");
             itemsBox.getChildren().add(summaryFallback);
         }
 
-        Label dashed3 = new Label("----------------------------------------");
-        dashed3.setStyle("-fx-font-family: 'Consolas', monospace; -fx-text-fill: #64748b;");
+        Label dashed3 = createDashedLine(forceLightForPrint);
 
         HBox totalLine = new HBox();
         Label totalTitle = new Label("TOTAL BAYAR");
-        totalTitle.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        applyReceiptStyle(totalTitle, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2c1810;",
+                "receipt-total-label");
 
         Region totalSpacer = new Region();
         HBox.setHgrow(totalSpacer, Priority.ALWAYS);
 
         Label totalVal = new Label(UiHelper.formatRupiah(struk.getTotalHarga()));
-        totalVal.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
+        applyReceiptStyle(totalVal, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #38802e;",
+                "receipt-total-value");
 
         totalLine.getChildren().addAll(totalTitle, totalSpacer, totalVal);
 
-        Label footerLbl = new Label("\nTerima Kasih Atas Kunjungan Anda!\nSimpan struk ini sebagai bukti pembayaran.");
-        footerLbl.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #475569; -fx-text-alignment: center;");
+        Label footerLbl = new Label("\nTerima Kasih Atas Kunjungan Anda!\nSimpan struk ini sebagai bukti pembayaran");
+        applyReceiptStyle(footerLbl, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #5c4334; -fx-text-alignment: center;",
+                "receipt-sub");
 
         paper.getChildren().addAll(restoTitle, restoSub, dashed1, metaBox, dashed2, itemsBox, dashed3, totalLine);
 
         if (struk.isPelangganMember()) {
-            Label poinInfo = new Label("Poin Didapat (Member): +" + UiHelper.formatNumber(struk.getPoinDidapat()) + " Poin");
-            poinInfo.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #334155;");
+            Label poinInfo = new Label(
+                    "Poin Didapat (Member): +" + UiHelper.formatNumber(struk.getPoinDidapat()) + " Poin");
+            applyReceiptStyle(poinInfo, forceLightForPrint,
+                    "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #5c4334;",
+                    "receipt-muted");
             paper.getChildren().add(poinInfo);
         }
 
         paper.getChildren().add(footerLbl);
         return paper;
+    }
+
+    private static void applyReceiptStyle(Label label, boolean forceLightForPrint, String lightInlineStyle,
+            String cssClass) {
+        if (forceLightForPrint) {
+            label.setStyle(lightInlineStyle);
+        } else {
+            label.getStyleClass().add(cssClass);
+        }
+    }
+
+    private static Label createDashedLine(boolean forceLightForPrint) {
+        Label dashed = new Label("----------------------------------------");
+        applyReceiptStyle(dashed, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-text-fill: #8a6f5e;",
+                "receipt-dashed");
+        return dashed;
     }
 
     public static File generateInvoiceHtmlFile(Struk struk) {
@@ -274,23 +311,23 @@ public final class ReceiptPrinterService {
                 + "  <meta charset='UTF-8'>\n"
                 + "  <title>Struk Pembayaran - " + struk.getIdTransaksi() + "</title>\n"
                 + "  <style>\n"
-                + "    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f1f5f9; display: flex; flex-direction: column; align-items: center; padding: 28px; margin: 0; }\n"
+                + "    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #FAF6F0; color: #2C1810; display: flex; flex-direction: column; align-items: center; padding: 28px; margin: 0; }\n"
                 + "    .actions { margin-bottom: 16px; display: flex; gap: 10px; }\n"
-                + "    .btn-print { background: #DF0001; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }\n"
-                + "    .invoice-card { background: #fff; width: 380px; padding: 24px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }\n"
-                + "    .brand { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 12px; }\n"
-                + "    .brand h2 { margin: 0; color: #DF0001; letter-spacing: 1px; }\n"
-                + "    .brand p { margin: 4px 0 0; font-size: 12px; color: #64748b; }\n"
-                + "    .meta { font-size: 13px; margin-bottom: 12px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; }\n"
+                + "    .btn-print { background: #D9321F; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }\n"
+                + "    .invoice-card { background: #fff; width: 380px; padding: 24px; border-radius: 14px; border: 1px solid #E4D6C4; box-shadow: 0 4px 20px rgba(61,22,10,0.08); }\n"
+                + "    .brand { text-align: center; border-bottom: 2px dashed #DFCEB8; padding-bottom: 12px; margin-bottom: 12px; }\n"
+                + "    .brand h2 { margin: 0; color: #D9321F; letter-spacing: 1px; }\n"
+                + "    .brand p { margin: 4px 0 0; font-size: 12px; color: #755B4C; }\n"
+                + "    .meta { font-size: 13px; margin-bottom: 12px; border-bottom: 1px dashed #DFCEB8; padding-bottom: 10px; }\n"
                 + "    .meta div { display: flex; justify-content: space-between; margin: 4px 0; }\n"
                 + "    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }\n"
-                + "    th { text-align: left; border-bottom: 1px solid #e2e8f0; padding: 6px 2px; color: #475569; }\n"
-                + "    td { padding: 6px 2px; border-bottom: 1px dashed #f1f5f9; }\n"
-                + "    .total-box { border-top: 2px dashed #cbd5e1; padding-top: 10px; margin-top: 8px; }\n"
-                + "    .total-row { display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; color: #0f172a; }\n"
-                + "    .poin-row { display: flex; justify-content: space-between; font-size: 12px; color: #16a34a; font-weight: bold; margin-top: 4px; }\n"
-                + "    .footer { text-align: center; font-size: 12px; color: #64748b; margin-top: 18px; }\n"
-                + "    @media print { body { background: #fff; padding: 0; } .actions { display: none; } .invoice-card { box-shadow: none; width: 100%; max-width: 320px; } }\n"
+                + "    th { text-align: left; border-bottom: 1px solid #E4D6C4; padding: 6px 2px; color: #5C3D2E; }\n"
+                + "    td { padding: 6px 2px; border-bottom: 1px dashed #F2EAE0; }\n"
+                + "    .total-box { border-top: 2px dashed #DFCEB8; padding-top: 10px; margin-top: 8px; }\n"
+                + "    .total-row { display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; color: #2C1810; }\n"
+                + "    .poin-row { display: flex; justify-content: space-between; font-size: 12px; color: #38802E; font-weight: bold; margin-top: 4px; }\n"
+                + "    .footer { text-align: center; font-size: 12px; color: #755B4C; margin-top: 18px; }\n"
+                + "    @media print { body { background: #fff; padding: 0; } .actions { display: none; } .invoice-card { box-shadow: none; border: none; width: 100%; max-width: 320px; } }\n"
                 + "  </style>\n"
                 + "</head>\n"
                 + "<body>\n"
@@ -339,17 +376,20 @@ public final class ReceiptPrinterService {
                 : LocalDateTime.now().format(WAKTU_FORMATTER);
     }
 
-    private static HBox createReceiptMetaLine(String label, String value) {
+    private static HBox createReceiptMetaLine(String label, String value, boolean forceLightForPrint) {
         HBox row = new HBox();
         Label k = new Label(label + ": ");
-        k.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #475569;");
+        applyReceiptStyle(k, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #5c4334;",
+                "receipt-muted");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Label v = new Label(value != null ? value : "-");
-        v.setStyle(
-                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        applyReceiptStyle(v, forceLightForPrint,
+                "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #2c1810;",
+                "receipt-value");
 
         row.getChildren().addAll(k, spacer, v);
         return row;
