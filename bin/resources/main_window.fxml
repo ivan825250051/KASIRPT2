@@ -31,7 +31,7 @@
                         <VBox alignment="CENTER_LEFT" spacing="1.0">
                             <children>
                                 <Label text="ROCK PIZZA" styleClass="sidebar-title"/>
-                                <Label text="WOOD-FIRED POS" styleClass="sidebar-tagline"/>
+                                <Label text="SELALU DI HATI" styleClass="sidebar-tagline"/>
                             </children>
                         </VBox>
                     </children>

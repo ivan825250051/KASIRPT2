@@ -42,7 +42,7 @@ public final class ResourceHelper {
         }
         URL resourceUrl = ResourceHelper.class.getResource(path);
         if (resourceUrl == null) {
-            throw new IllegalStateException("File " + path + " tidak ditemukan.");
+            throw new IllegalStateException("File " + path + " tidak ditemukan");
         }
         loader.setLocation(resourceUrl);
         return loader.load();

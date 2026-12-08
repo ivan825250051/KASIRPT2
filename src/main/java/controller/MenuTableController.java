@@ -378,7 +378,7 @@ public class MenuTableController extends BaseTableController {
         if (item.originalId != null && !item.originalId.trim().isEmpty()) {
             try {
                 menuDAO.deleteMenu(item.originalId);
-                setStatusText(statusInfoLabel, "Menu " + item.originalId + " berhasil dihapus.");
+                setStatusText(statusInfoLabel, "Menu " + item.originalId + " berhasil dihapus");
             } catch (SQLException e) {
                 showAlert("Gagal Menghapus", e.getMessage());
                 return;
