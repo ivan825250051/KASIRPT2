@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<HBox prefWidth="960.0" prefHeight="600.0"
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1" fx:controller="main.java.controller.LoginController">
+    <children>
+        <VBox prefWidth="420.0" minWidth="360.0" alignment="CENTER" spacing="16.0" style="-fx-background-color: linear-gradient(to bottom right, #DF0001, #990000); -fx-padding: 40;">
+            <children>
+                <StackPane prefWidth="96.0" prefHeight="96.0" maxWidth="96.0" maxHeight="96.0" style="-fx-background-color: #fee2e2; -fx-background-radius: 48px; -fx-border-color: rgba(255,255,255,0.50); -fx-border-radius: 48px; -fx-border-width: 1.5px;">
+                    <children>
+                        <ImageView fitWidth="68.0" fitHeight="68.0" preserveRatio="true" smooth="true">
+                            <image>
+                                <Image url="@/resources/logo.png"/>
+                            </image>
+                        </ImageView>
+                    </children>
+                </StackPane>
+
+                <VBox alignment="CENTER" spacing="6.0">
+                    <children>
+                        <Label text="ROCK PIZZA" style="-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #ffffff;"/>
+                        <Label text="Point of Sale &amp; Member Loyalty System" style="-fx-font-size: 13px; -fx-text-fill: #fecaca; -fx-font-weight: bold;"/>
+                    </children>
+                </VBox>
+
+                <Separator maxWidth="180.0" style="-fx-opacity: 0.35;"/>
+
+                <Label text="Seluruh kebutuhan restoran dalam satu aplikasi Mudah digunakan, cepat, dan efisien" wrapText="true" textAlignment="CENTER" maxWidth="290.0" style="-fx-font-size: 12px; -fx-text-fill: #fee2e2; -fx-line-spacing: 3px;"/>
+            </children>
+        </VBox>
+
+        <StackPane HBox.hgrow="ALWAYS" alignment="CENTER" style="-fx-background-color: #f8fafc; -fx-padding: 36;">
+            <children>
+                <VBox fx:id="roleSelectionPane" maxWidth="430.0" maxHeight="-Infinity" alignment="CENTER" spacing="18.0" style="-fx-background-color: #ffffff; -fx-background-radius: 18px; -fx-border-color: #e2e8f0; -fx-border-radius: 18px; -fx-border-width: 1.5px; -fx-padding: 34 32 34 32; -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.08), 20, 0, 0, 6);">
+                    <children>
+                        <VBox alignment="CENTER" spacing="4.0">
+                            <children>
+                                <Label text="Selamat Datang" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                                <Label text="Silakan pilih jenis akun untuk melanjutkan" style="-fx-font-size: 13px; -fx-text-fill: #64748b;"/>
+                            </children>
+                        </VBox>
+
+                        <VBox spacing="12.0" fillWidth="true" style="-fx-padding: 6 0 4 0;">
+                            <children>
+                                <Button onAction="#handlePilihMember" maxWidth="Infinity" prefHeight="64.0" style="-fx-background-color: #fff1f2; -fx-border-color: #fecdd3; -fx-border-width: 1.5px; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-cursor: hand; -fx-padding: 10 18 10 18;">
+                                    <graphic>
+                                        <HBox alignment="CENTER_LEFT" spacing="14.0">
+                                            <children>
+                                                <Label text="👤" style="-fx-font-size: 22px;"/>
+                                                <VBox alignment="CENTER_LEFT" spacing="2.0">
+                                                    <children>
+                                                        <Label text="Masuk sebagai Member" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #be123c;"/>
+                                                        <Label text="Cek poin aktif, tukar voucher &amp; riwayat pesanan" style="-fx-font-size: 11px; -fx-text-fill: #881337;"/>
+                                                    </children>
+                                                </VBox>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <Label text="→" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #be123c;"/>
+                                            </children>
+                                        </HBox>
+                                    </graphic>
+                                </Button>
+
+                                <HBox alignment="CENTER" spacing="10.0">
+                                    <children>
+                                        <Separator HBox.hgrow="ALWAYS"/>
+                                        <Label text="atau" style="-fx-font-size: 12px; -fx-text-fill: #94a3b8; -fx-font-weight: bold;"/>
+                                        <Separator HBox.hgrow="ALWAYS"/>
+                                    </children>
+                                </HBox>
+
+                                <Button onAction="#handlePilihKasir" maxWidth="Infinity" prefHeight="64.0" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-width: 1.5px; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-cursor: hand; -fx-padding: 10 18 10 18;">
+                                    <graphic>
+                                        <HBox alignment="CENTER_LEFT" spacing="14.0">
+                                            <children>
+                                                <Label text="🧾" style="-fx-font-size: 22px;"/>
+                                                <VBox alignment="CENTER_LEFT" spacing="2.0">
+                                                    <children>
+                                                        <Label text="Masuk sebagai Kasir" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                                                        <Label text="Input transaksi kasir &amp; manajemen restoran" style="-fx-font-size: 11px; -fx-text-fill: #475569;"/>
+                                                    </children>
+                                                </VBox>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <Label text="→" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                                            </children>
+                                        </HBox>
+                                    </graphic>
+                                </Button>
+                            </children>
+                        </VBox>
+
+                        <Label text="By Ivan, Billy &amp; Rocky" style="-fx-font-size: 11px; -fx-text-fill: #94a3b8;"/>
+                    </children>
+                </VBox>
+
+                <VBox fx:id="loginFormPane" visible="false" managed="false" maxWidth="430.0" maxHeight="-Infinity" alignment="CENTER" spacing="14.0" style="-fx-background-color: #ffffff; -fx-background-radius: 18px; -fx-border-color: #e2e8f0; -fx-border-radius: 18px; -fx-border-width: 1.5px; -fx-padding: 28 32 28 32; -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.08), 20, 0, 0, 6);">
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Button text="← Kembali" onAction="#handleBack" styleClass="back-btn" style="-fx-padding: 4 10 4 10; -fx-font-size: 11px;"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="titleLabel" text="LOGIN" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Region prefWidth="65.0"/>
+                            </children>
+                        </HBox>
+                        <Separator/>
+
+                        <GridPane hgap="12.0" vgap="10.0" alignment="CENTER">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="115.0" prefWidth="125.0"/>
+                                <ColumnConstraints hgrow="ALWAYS"/>
+                            </columnConstraints>
+                            <children>
+                                <Label fx:id="namaMemberLabel" text="Nama Pelanggan:" visible="false" managed="false" GridPane.columnIndex="0" GridPane.rowIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                                <TextField fx:id="namaMemberField" promptText="Masukkan nama lengkap" visible="false" managed="false" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="menu-input"/>
+
+                                <Label fx:id="identityLabel" text="Username:" GridPane.columnIndex="0" GridPane.rowIndex="1" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                                <TextField fx:id="usernameField" promptText="Masukkan username" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="menu-input"/>
+
+                                <Label text="Password:" GridPane.columnIndex="0" GridPane.rowIndex="2" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                                <HBox spacing="6.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                                    <children>
+                                        <StackPane HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <PasswordField fx:id="passwordField" promptText="Masukkan password" styleClass="menu-input" maxWidth="Infinity"/>
+                                                <TextField fx:id="passwordTextField" promptText="Masukkan password" styleClass="menu-input" maxWidth="Infinity" visible="false" managed="false"/>
+                                            </children>
+                                        </StackPane>
+                                        <Button onAction="#togglePasswordVisibility" prefWidth="38.0" prefHeight="34.0" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;">
+                                            <graphic>
+                                                <SVGPath fx:id="eyeIconPass" scaleX="0.8" scaleY="0.8" fill="#475569"/>
+                                            </graphic>
+                                        </Button>
+                                    </children>
+                                </HBox>
+
+                                <Label fx:id="confirmLabel" text="Konfirmasi:" visible="false" managed="false" GridPane.columnIndex="0" GridPane.rowIndex="3" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                                <HBox fx:id="confirmBox" spacing="6.0" alignment="CENTER_LEFT" visible="false" managed="false" GridPane.columnIndex="1" GridPane.rowIndex="3">
+                                    <children>
+                                        <StackPane HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <PasswordField fx:id="confirmPasswordField" promptText="Ulangi password" styleClass="menu-input" maxWidth="Infinity"/>
+                                                <TextField fx:id="confirmPasswordTextField" promptText="Ulangi password" styleClass="menu-input" maxWidth="Infinity" visible="false" managed="false"/>
+                                            </children>
+                                        </StackPane>
+                                        <Button onAction="#toggleConfirmVisibility" prefWidth="38.0" prefHeight="34.0" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;">
+                                            <graphic>
+                                                <SVGPath fx:id="eyeIconConfirm" scaleX="0.8" scaleY="0.8" fill="#475569"/>
+                                            </graphic>
+                                        </Button>
+                                    </children>
+                                </HBox>
+
+                                <Label fx:id="pengelolaUserLabel" text="User Pengelola:" visible="false" managed="false" GridPane.columnIndex="0" GridPane.rowIndex="4" style="-fx-font-weight: bold; -fx-text-fill: #991b1b; -fx-font-size: 11px;"/>
+                                <TextField fx:id="pengelolaUserField" promptText="Username pengelola" visible="false" managed="false" GridPane.columnIndex="1" GridPane.rowIndex="4" styleClass="menu-input"/>
+
+                                <Label fx:id="pengelolaPassLabel" text="Pass Pengelola:" visible="false" managed="false" GridPane.columnIndex="0" GridPane.rowIndex="5" style="-fx-font-weight: bold; -fx-text-fill: #991b1b; -fx-font-size: 11px;"/>
+                                <HBox fx:id="pengelolaPassBox" spacing="6.0" alignment="CENTER_LEFT" visible="false" managed="false" GridPane.columnIndex="1" GridPane.rowIndex="5">
+                                    <children>
+                                        <StackPane HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <PasswordField fx:id="pengelolaPassField" promptText="Password pengelola" styleClass="menu-input" maxWidth="Infinity"/>
+                                                <TextField fx:id="pengelolaPassTextField" promptText="Password pengelola" styleClass="menu-input" maxWidth="Infinity" visible="false" managed="false"/>
+                                            </children>
+                                        </StackPane>
+                                        <Button onAction="#togglePengelolaPassVisibility" prefWidth="38.0" prefHeight="34.0" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;">
+                                            <graphic>
+                                                <SVGPath fx:id="eyeIconPengelola" scaleX="0.8" scaleY="0.8" fill="#475569"/>
+                                            </graphic>
+                                        </Button>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </GridPane>
+
+                        <Button fx:id="submitButton" text="Sign In" onAction="#handleLogin" maxWidth="Infinity" styleClass="btn-primary" style="-fx-padding: 10; -fx-font-size: 13px; -fx-font-weight: bold;"/>
+
+                        <HBox fx:id="registerSwitchBox" alignment="CENTER" spacing="5.0">
+                            <children>
+                                <Label fx:id="switchTextLabel" text="Belum terdaftar?" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                                <Hyperlink fx:id="switchLink" text="Daftar disini!" onAction="#handleToggleMode" style="-fx-font-size: 11px; -fx-font-weight: bold;"/>
+                            </children>
+                        </HBox>
+
+                        <Label fx:id="errorLabel" wrapText="true" textAlignment="CENTER" maxWidth="Infinity" style="-fx-font-size: 11px;"/>
+                    </children>
+                </VBox>
+            </children>
+        </StackPane>
+    </children>
+</HBox>

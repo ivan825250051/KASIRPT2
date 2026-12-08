@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- BorderPane menjadi kerangka utama dashboard, sidebar berada di kiri dan area konten di tengah. -->
+<BorderPane prefWidth="1050.0" prefHeight="680.0"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="main.java.controller.DashboardController">
+    <!-- Bagian kiri berisi sidebar untuk berpindah antarfitur aplikasi. -->
+    <left>
+        <VBox spacing="12.0" styleClass="sidebar" prefWidth="230.0">
+            <children>
+                <!-- Nama aplikasi ditampilkan sebagai identitas pada bagian atas sidebar. -->
+                <Label text="ROCK PIZZA" styleClass="sidebar-title"/>
+                <Separator/>
+                <!-- Tombol-tombol berikut memanggil handler DashboardController untuk membuka halaman fitur masing-masing. -->
+                <Button fx:id="btnStruk" text="Transaksi Kasir" onAction="#handleOpenStruk" styleClass="sidebar-btn"/>
+                <Button fx:id="btnRiwayatStruk" text="Riwayat Struk" onAction="#handleOpenRiwayatStruk" styleClass="sidebar-btn"/>
+                <Button fx:id="btnMenu" text="Kelola Menu" onAction="#handleOpenMenu" styleClass="sidebar-btn"/>
+                <Button fx:id="btnPerson" text="Kelola Member" onAction="#handleOpenPerson" styleClass="sidebar-btn"/>
+                <Button fx:id="btnKasir" text="Kelola Kasir" onAction="#handleOpenKasir" styleClass="sidebar-btn"/>
+                <Button fx:id="btnVoucher" text="Tukar Poin Voucher" onAction="#handleOpenVoucher" styleClass="sidebar-btn"/>
+                <Button fx:id="btnRiwayatVoucher" text="Riwayat Voucher" onAction="#handleOpenRiwayatVoucher" styleClass="sidebar-btn"/>
+                <Button fx:id="btnDaftarMenu" text="Daftar Menu" onAction="#handleOpenDaftarMenu" styleClass="sidebar-btn"/>
+                <!-- Region mengisi ruang kosong agar informasi kasir dan tombol Logout berada di bagian bawah sidebar. -->
+                <Region VBox.vgrow="ALWAYS"/>
+                <!-- Label ini menampilkan identitas Kasir yang sedang aktif. -->
+                <Label fx:id="lblActiveKasir" text="Kasir: -" wrapText="true" maxWidth="190.0" style="-fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
+                <Button text="Logout" onAction="#handleLogout" styleClass="btn-logout" prefWidth="190.0"/>
+            </children>
+        </VBox>
+    </left>
+    <!-- Area tengah menampilkan halaman yang dipilih melalui TabPane. -->
+    <center>
+        <!-- TabPane menjadi wadah tab untuk konten fitur yang dibuka dari sidebar. -->
+        <StackPane fx:id="mainContentPane" style="-fx-background-color: #f8fafc; -fx-padding: 15 0 0 0;"/>
+    </center>
+</BorderPane>

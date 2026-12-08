@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- StackPane menampung beberapa tampilan voucher yang dipilih sesuai jenis pengguna dan menu yang dibuka. -->
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="main.java.controller.VoucherTableController">
+    <children>
+        <!-- Bagian pertama adalah halaman Member untuk melihat poin dan menukarkannya dengan voucher. -->
+        <!-- 1. TAMPILAN TUKAR POIN MEMBER -->
+        <VBox fx:id="memberVoucherPane" spacing="18.0" style="-fx-background-color: #f8fafc;">
+            <padding>
+                <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>
+            </padding>
+            <children>
+                <VBox spacing="4.0">
+                    <children>
+                        <Label text="TUKAR POIN" style="-fx-font-weight: bold; -fx-font-size: 18px; -fx-text-fill: #0f172a;"/>
+                        <Label text="Tukar poin Anda dengan voucher" style="-fx-font-size: 13px; -fx-text-fill: #64748b;"/>
+                    </children>
+                </VBox>
+
+                <!-- Tiga kartu ini menampilkan identitas Member, poin aktif, dan total akumulasi poin. -->
+                <HBox spacing="16.0">
+                    <children>
+                        <VBox spacing="6.0" prefWidth="260.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 16;">
+                            <children>
+                                <Label text="ID &amp; NAMA MEMBER" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                                <Label fx:id="lblMemberIdentity" text="MBR-0001 - -" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
+                            </children>
+                        </VBox>
+
+                        <VBox spacing="6.0" prefWidth="240.0" style="-fx-background-color: #DF0001; -fx-background-radius: 12px; -fx-padding: 16;">
+                            <children>
+                                <Label text="POIN AKTIF ANDA" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #ffedd5;"/>
+                                <Label fx:id="lblMemberPoinAktif" text="0 Poin" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #ffffff;"/>
+                            </children>
+                        </VBox>
+
+                        <VBox spacing="6.0" prefWidth="240.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 16;">
+                            <children>
+                                <Label text="TOTAL AKUMULASI POIN" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                                <Label fx:id="lblMemberAkumulasi" text="0 Poin" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
+
+                <!-- Form penukaran berisi pilihan menu hadiah, poin yang dibutuhkan, dan simulasi status poin. -->
+                <VBox spacing="14.0" maxWidth="772.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 22;">
+                    <children>
+                        <Label text="Tukar Poin dengan Menu Pilihan" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                        <Separator/>
+
+                        <GridPane hgap="14.0" vgap="14.0">
+                            <children>
+                                <Label text="Pilih Menu:" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                                <ComboBox fx:id="memberMenuComboBox" promptText="-- Pilih Menu untuk Ditukar --" prefWidth="380.0" styleClass="menu-input" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+                                <Label text="Poin Dibutuhkan:" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                                <TextField fx:id="memberPoinButuhField" editable="false" focusTraversable="false" promptText="Otomatis sesuai harga menu (1 Poin = Rp 1)" prefWidth="380.0" styleClass="menu-id-readonly" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                                <Label text="Status Poin:" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                                <Label fx:id="lblSimulasiPoin" text="Silakan pilih menu terlebih dahulu." style="-fx-font-weight: bold; -fx-text-fill: #64748b;" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                            </children>
+                        </GridPane>
+
+                        <HBox spacing="12.0" alignment="CENTER_LEFT">
+                            <padding>
+                                <Insets top="6.0"/>
+                            </padding>
+                            <children>
+                                <!-- Tombol menjalankan proses penukaran poin dan menampilkan barcode voucher. -->
+                                <Button text="Tukar Poin &amp; Tampilkan Barcode" onAction="#handleTukarPoinMember" styleClass="btn-success"/>
+                                <Button text="Refresh Poin" onAction="#refreshData" styleClass="back-btn"/>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </children>
+        </VBox>
+
+        <!-- Bagian kedua menampilkan riwayat voucher yang pernah ditukarkan oleh Member. -->
+        <!-- 2. TAMPILAN RIWAYAT PENUKARAN VOUCHER MEMBER -->
+        <VBox fx:id="memberHistoryPane" spacing="12.0" visible="false" managed="false" style="-fx-background-color: #f8fafc;">
+            <padding>
+                <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
+            </padding>
+            <children>
+                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                    <children>
+                        <VBox spacing="2.0">
+                            <children>
+                                <Label text="RIWAYAT PENUKARAN VOUCHER" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
+                                <Label text="Daftar voucher yang telah Anda tukarkan" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                            </children>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <!-- Kolom pencarian digunakan untuk menyaring riwayat berdasarkan kode voucher atau menu hadiah. -->
+                        <TextField fx:id="searchHistoryField" promptText="Cari kode / menu hadiah..." prefWidth="240.0" styleClass="menu-input"/>
+                        <Button text="Refresh" onAction="#refreshData" styleClass="back-btn"/>
+                    </children>
+                </HBox>
+
+                <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 32 10 22; -fx-background-radius: 8px;">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="180.0" prefWidth="200.0" maxWidth="220.0"/>
+                        <ColumnConstraints minWidth="200.0" prefWidth="280.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="150.0" prefWidth="170.0" maxWidth="190.0" halignment="CENTER"/>
+                        <ColumnConstraints minWidth="140.0" prefWidth="140.0" maxWidth="140.0" halignment="CENTER"/>
+                        <ColumnConstraints minWidth="125.0" prefWidth="125.0" maxWidth="125.0" halignment="CENTER"/>
+                    </columnConstraints>
+                    <children>
+                        <!-- Judul kolom menjelaskan informasi voucher yang ditampilkan pada daftar riwayat Member. -->
+                        <Label text="Kode Voucher" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
+                        <Label text="Menu Hadiah" prefWidth="280.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
+                        <Label text="Nilai Poin" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
+                        <Label text="Status Voucher" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
+                        <Label text="Barcode" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="4"/>
+                    </children>
+                </GridPane>
+
+                <!-- Area bergulir untuk menampilkan daftar riwayat voucher Member secara dinamis. -->
+                <ScrollPane fx:id="memberHistoryScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
+                    <content>
+                        <VBox fx:id="memberHistoryListContainer" spacing="8.0">
+                            <padding>
+                                <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
+                            </padding>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </children>
+        </VBox>
+
+        <!-- Bagian ketiga menampilkan katalog menu restoran sebagai informasi baca-saja untuk Member. -->
+        <!-- 3. TAMPILAN DAFTAR MENU RESTORAN (READ-ONLY UNTUK MEMBER TANPA ID MENU) -->
+        <VBox fx:id="memberCatalogPane" spacing="12.0" visible="false" managed="false" style="-fx-background-color: #f8fafc;">
+            <padding>
+                <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
+            </padding>
+            <children>
+                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                    <children>
+                        <VBox spacing="2.0">
+                            <children>
+                                <Label text="DAFTAR MENU RESTORAN" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
+                                <Label text="Informasi lengkap rincian menu di Rock Pizza!" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                            </children>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <!-- Pencarian katalog menyaring menu berdasarkan nama atau kategori. -->
+                        <TextField fx:id="searchCatalogField" promptText="Cari nama menu / kategori..." prefWidth="250.0" styleClass="menu-input"/>
+                        <Button text="Refresh" onAction="#refreshData" styleClass="back-btn"/>
+                    </children>
+                </HBox>
+
+                <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 32 10 22; -fx-background-radius: 8px;">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="85.0" prefWidth="85.0" maxWidth="85.0" halignment="CENTER"/>
+                        <ColumnConstraints minWidth="150.0" prefWidth="185.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="120.0" prefWidth="120.0" maxWidth="120.0" halignment="CENTER"/>
+                        <ColumnConstraints minWidth="160.0" prefWidth="200.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="200.0" prefWidth="250.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="95.0" prefWidth="95.0" maxWidth="95.0" halignment="CENTER"/>
+                    </columnConstraints>
+                    <children>
+                        <!-- Judul kolom menjelaskan jenis informasi yang ditampilkan pada katalog menu Member. -->
+                        <Label text="Tipe" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
+                        <Label text="Nama Menu" prefWidth="185.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
+                        <Label text="Harga / Poin" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
+                        <Label text="Deskripsi" prefWidth="200.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
+                        <Label text="Kategori / Isi Paket" prefWidth="250.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="4"/>
+                        <Label text="Status" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="5"/>
+                    </children>
+                </GridPane>
+
+                <!-- Area bergulir untuk menampilkan daftar menu restoran kepada Member. -->
+                <ScrollPane fx:id="memberCatalogScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
+                    <content>
+                        <VBox fx:id="memberCatalogListContainer" spacing="8.0">
+                            <padding>
+                                <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
+                            </padding>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </children>
+        </VBox>
+
+        <!-- Bagian keempat merupakan halaman Pengelola untuk membuat, melihat, memperbarui, dan menghapus voucher. -->
+        <!-- 4. TAMPILAN KHUSUS PENGELOLA (LIST CARD STYLE) -->
+        <VBox fx:id="pengelolaVoucherPane" spacing="12.0" visible="false" managed="false" style="-fx-background-color: #f8fafc;">
+            <padding>
+                <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
+            </padding>
+            <children>
+                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                    <children>
+                        <VBox spacing="2.0">
+                            <children>
+                                <Label text="KELOLA VOUCHER" style="-fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #0f172a;"/>
+                                <Label text="Buat voucher sebagai hadiah untuk member" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                            </children>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <!-- Kolom pencarian digunakan untuk mencari voucher berdasarkan kode atau menu hadiah. -->
+                        <TextField fx:id="searchVoucherField" promptText="Cari kode / menu hadiah..." prefWidth="240.0" styleClass="menu-input"/>
+                        <Button text="+ Tambah Voucher" onAction="#handleTambahBarisVoucher" styleClass="btn-success"/>
+                    </children>
+                </HBox>
+
+                <GridPane hgap="10.0" alignment="CENTER_LEFT" style="-fx-background-color: #e2e8f0; -fx-padding: 10 32 10 22; -fx-background-radius: 8px;">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="180.0" prefWidth="200.0" maxWidth="220.0"/>
+                        <ColumnConstraints minWidth="220.0" prefWidth="320.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="130.0" prefWidth="130.0" maxWidth="130.0" halignment="CENTER"/>
+                        <ColumnConstraints minWidth="115.0" prefWidth="115.0" maxWidth="115.0" halignment="CENTER"/>
+                        <ColumnConstraints minWidth="50.0" prefWidth="50.0" maxWidth="50.0" halignment="CENTER"/>
+                    </columnConstraints>
+                    <children>
+                        <Label text="Kode Voucher" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="0"/>
+                        <Label text="Menu Hadiah" prefWidth="320.0" maxWidth="Infinity" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="1"/>
+                        <!-- Judul kolom menjelaskan status penggunaan voucher pada daftar yang dikelola Pengelola. -->
+                        <Label text="Sudah Dipakai" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="2"/>
+                        <Label text="Barcode" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="3"/>
+                        <Label text="Hapus" style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.columnIndex="4"/>
+                    </children>
+                </GridPane>
+
+                <!-- Area bergulir untuk menampilkan daftar voucher yang dibuat oleh controller. -->
+                <ScrollPane fx:id="voucherScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
+                    <content>
+                        <VBox fx:id="voucherListContainer" spacing="8.0">
+                            <padding>
+                                <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
+                            </padding>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+
+                <HBox alignment="CENTER_RIGHT" spacing="12.0">
+                    <children>
+                        <!-- Label ini menampilkan pesan status setelah operasi pengelolaan voucher. -->
+                        <Label fx:id="statusVoucherLabel" text="" style="-fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Refresh" onAction="#refreshData" styleClass="back-btn"/>
+                        <Button text="Update" onAction="#handleUpdateAllVouchers" styleClass="btn-warning"/>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+    </children>
+</StackPane>
