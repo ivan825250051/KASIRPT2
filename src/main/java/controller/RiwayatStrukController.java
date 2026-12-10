@@ -18,14 +18,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import main.java.database.BackupCategory;
 import main.java.database.StrukDAO;
 import main.java.model.Struk;
+import main.java.util.FormatUtil;
+import main.java.util.IconPaths;
 import main.java.util.ReceiptPrinterService;
 import main.java.util.SessionManager;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 import main.java.util.VoiceAnnouncementService;
 
-public class RiwayatStrukController extends BaseTableController {
+public class RiwayatStrukController extends EditableTableController<RiwayatStrukController.RiwayatRowItem> {
 
     private static final String[] STATUS_BADGE_CLASSES = {
             "menu-id-readonly", "badge-success", "badge-danger"
@@ -47,11 +50,9 @@ public class RiwayatStrukController extends BaseTableController {
     private VBox riwayatListContainer;
 
     private final StrukDAO strukDAO = new StrukDAO();
-    private final List<RiwayatRowItem> riwayatRowItems = new ArrayList<>();
+    private RiwayatViewMode currentViewMode = RiwayatViewMode.KASIR_RIWAYAT;
 
-    private String currentViewMode = "RIWAYAT";
-
-    private static class RiwayatRowItem {
+    public static class RiwayatRowItem implements TableRowItem {
         String idTransaksi;
         String kasirName;
         String pelangganFormatted;
@@ -59,6 +60,11 @@ public class RiwayatStrukController extends BaseTableController {
         double totalHarga;
         String searchKey;
         GridPane container;
+
+        @Override
+        public GridPane getContainer() {
+            return container;
+        }
     }
 
     @FXML
@@ -67,9 +73,9 @@ public class RiwayatStrukController extends BaseTableController {
         addSearchListener(searchRiwayatField, this::filterRiwayatRows);
     }
 
-    public void setViewMode(String mode) {
-        this.currentViewMode = mode;
-        if ("RIWAYAT".equalsIgnoreCase(mode)) {
+    public void setViewMode(RiwayatViewMode mode) {
+        this.currentViewMode = mode != null ? mode : RiwayatViewMode.KASIR_RIWAYAT;
+        if (this.currentViewMode == RiwayatViewMode.KASIR_RIWAYAT) {
             VoiceAnnouncementService.warmUp();
         }
         updateRiwayatHeaderLabels();
@@ -77,12 +83,14 @@ public class RiwayatStrukController extends BaseTableController {
         refreshData();
     }
 
-    private boolean isPengelolaMode() {
-        return "KELOLA_TRANSAKSI".equalsIgnoreCase(currentViewMode) || SessionManager.isPengelola();
-    }
-
-    private boolean isMemberMode() {
-        return "RIWAYAT_MEMBER".equalsIgnoreCase(currentViewMode) || SessionManager.isMember();
+    private RiwayatViewMode resolveEffectiveMode() {
+        if (currentViewMode == RiwayatViewMode.KELOLA_TRANSAKSI || SessionManager.isPengelola()) {
+            return RiwayatViewMode.KELOLA_TRANSAKSI;
+        }
+        if (currentViewMode == RiwayatViewMode.MEMBER_RIWAYAT || SessionManager.isMember()) {
+            return RiwayatViewMode.MEMBER_RIWAYAT;
+        }
+        return RiwayatViewMode.KASIR_RIWAYAT;
     }
 
     @Override
@@ -91,44 +99,18 @@ public class RiwayatStrukController extends BaseTableController {
     }
 
     @Override
-    public Object findRowItemByGrid(GridPane targetGrid) {
-        return findInListByGrid(riwayatRowItems, r -> r.container, targetGrid);
-    }
-
-    @Override
-    public int indexOfRowItem(Object rowItem) {
-        return rowItem instanceof RiwayatRowItem ? riwayatRowItems.indexOf(rowItem) : -1;
-    }
-
-    @Override
-    public void removeRowItem(Object rowItem) {
-        if (rowItem instanceof RiwayatRowItem) {
-            riwayatRowItems.remove(rowItem);
-        }
-    }
-
-    @Override
-    public void insertRowItem(int index, Object rowItem) {
-        if (rowItem instanceof RiwayatRowItem && !riwayatRowItems.contains(rowItem)) {
-            int clamped = Math.min(Math.max(0, index), riwayatRowItems.size());
-            riwayatRowItems.add(clamped, (RiwayatRowItem) rowItem);
-        }
-    }
-
-    @Override
     public PengelolaUndoManager.UndoBinding getUndoBinding() {
         return new PengelolaUndoManager.UndoBinding(
                 riwayatPane, riwayatHeaderBar, searchRiwayatField, riwayatListContainer,
-                null, null, "TRANSAKSI");
+                null, null, BackupCategory.TRANSAKSI);
     }
 
     @Override
     public PengelolaUndoManager.DeleteItemInfo buildDeleteItemInfo(GridPane targetGrid) {
-        Object found = findRowItemByGrid(targetGrid);
-        if (!(found instanceof RiwayatRowItem)) {
+        RiwayatRowItem row = findRowItemByGrid(targetGrid);
+        if (row == null) {
             return null;
         }
-        RiwayatRowItem row = (RiwayatRowItem) found;
         String badgeText = "🧾  " + row.idTransaksi + "  •  " + row.pelangganFormatted + " (" + row.totalText + ")";
         return new PengelolaUndoManager.DeleteItemInfo(
                 row.idTransaksi,
@@ -148,39 +130,19 @@ public class RiwayatStrukController extends BaseTableController {
     }
 
     private void updateRiwayatHeaderLabels() {
-        if (isPengelolaMode()) {
-            if (riwayatTitleLabel != null) {
-                riwayatTitleLabel.setText("KELOLA TRANSAKSI KASIR");
-            }
-            if (riwayatSubtitleLabel != null) {
-                riwayatSubtitleLabel.setText("Daftar seluruh transaksi dari masing-masing kasir");
-            }
-        } else if (isMemberMode()) {
-            if (riwayatTitleLabel != null) {
-                riwayatTitleLabel.setText("RIWAYAT PESANAN SAYA");
-            }
-            if (riwayatSubtitleLabel != null) {
-                riwayatSubtitleLabel.setText("Daftar seluruh riwayat pesanan Anda sebagai member");
-            }
-        } else {
-            if (riwayatTitleLabel != null) {
-                riwayatTitleLabel.setText("RIWAYAT TRANSAKSI");
-            }
-            if (riwayatSubtitleLabel != null) {
-                riwayatSubtitleLabel.setText("Daftar transaksi yang Anda layani");
-            }
+        RiwayatViewMode mode = resolveEffectiveMode();
+        if (riwayatTitleLabel != null) {
+            riwayatTitleLabel.setText(mode.getTitle());
+        }
+        if (riwayatSubtitleLabel != null) {
+            riwayatSubtitleLabel.setText(mode.getSubtitle());
         }
     }
 
-    private void syncRiwayatHeaderGrid() {
-        if (riwayatHeaderGrid == null) {
-            return;
-        }
-        riwayatHeaderGrid.getColumnConstraints().clear();
-        riwayatHeaderGrid.getChildren().clear();
-
-        if (isMemberMode()) {
-            riwayatHeaderGrid.getColumnConstraints().addAll(
+    private void applyRiwayatColumnLayout(GridPane grid, RiwayatViewMode mode) {
+        grid.getColumnConstraints().clear();
+        if (mode == RiwayatViewMode.MEMBER_RIWAYAT) {
+            grid.getColumnConstraints().addAll(
                     rangedColumn(155.0, 165.0, 175.0, null),
                     rangedColumn(130.0, 140.0, 150.0, HPos.CENTER),
                     rangedColumn(135.0, 155.0, 180.0, null),
@@ -188,10 +150,8 @@ public class RiwayatStrukController extends BaseTableController {
                     growingColumn(180.0, 230.0),
                     fixedColumn(120.0, HPos.CENTER),
                     fixedColumn(125.0, HPos.CENTER));
-            addHeaderLabels(riwayatHeaderGrid, "ID Transaksi", "Waktu", "Pelanggan & Meja",
-                    "Total Bayar", "Rincian Pesanan", "Detail Struk", "Status Pesanan");
-        } else if (isPengelolaMode()) {
-            riwayatHeaderGrid.getColumnConstraints().addAll(
+        } else if (mode == RiwayatViewMode.KELOLA_TRANSAKSI) {
+            grid.getColumnConstraints().addAll(
                     rangedColumn(145.0, 155.0, 165.0, null),
                     rangedColumn(125.0, 135.0, 145.0, HPos.CENTER),
                     rangedColumn(70.0, 80.0, 90.0, HPos.CENTER),
@@ -201,10 +161,8 @@ public class RiwayatStrukController extends BaseTableController {
                     fixedColumn(115.0, HPos.CENTER),
                     fixedColumn(115.0, HPos.CENTER),
                     fixedColumn(55.0, HPos.CENTER));
-            addHeaderLabels(riwayatHeaderGrid, "ID Transaksi", "Waktu", "Kasir", "Pelanggan & Meja",
-                    "Total Bayar", "Rincian Pesanan", "Detail Struk", "Status", "Hapus");
         } else {
-            riwayatHeaderGrid.getColumnConstraints().addAll(
+            grid.getColumnConstraints().addAll(
                     rangedColumn(145.0, 155.0, 165.0, null),
                     rangedColumn(125.0, 135.0, 145.0, HPos.CENTER),
                     rangedColumn(70.0, 80.0, 90.0, HPos.CENTER),
@@ -214,6 +172,24 @@ public class RiwayatStrukController extends BaseTableController {
                     fixedColumn(115.0, HPos.CENTER),
                     fixedColumn(120.0, HPos.CENTER),
                     fixedColumn(70.0, HPos.CENTER));
+        }
+    }
+
+    private void syncRiwayatHeaderGrid() {
+        if (riwayatHeaderGrid == null) {
+            return;
+        }
+        RiwayatViewMode mode = resolveEffectiveMode();
+        riwayatHeaderGrid.getChildren().clear();
+        applyRiwayatColumnLayout(riwayatHeaderGrid, mode);
+
+        if (mode == RiwayatViewMode.MEMBER_RIWAYAT) {
+            addHeaderLabels(riwayatHeaderGrid, "ID Transaksi", "Waktu", "Pelanggan & Meja",
+                    "Total Bayar", "Rincian Pesanan", "Detail Struk", "Status Pesanan");
+        } else if (mode == RiwayatViewMode.KELOLA_TRANSAKSI) {
+            addHeaderLabels(riwayatHeaderGrid, "ID Transaksi", "Waktu", "Kasir", "Pelanggan & Meja",
+                    "Total Bayar", "Rincian Pesanan", "Detail Struk", "Status", "Hapus");
+        } else {
             addHeaderLabels(riwayatHeaderGrid, "ID Transaksi", "Waktu", "Kasir", "Pelanggan & Meja",
                     "Total Bayar", "Rincian Pesanan", "Detail Struk", "Panggil", "Diambil");
         }
@@ -233,7 +209,7 @@ public class RiwayatStrukController extends BaseTableController {
                 strukDAO.updateSudahDiambil(idTransaksi, sudahDiambil);
             } catch (Exception ignored) {
             }
-        });
+        }, "RockPizza-UpdateDiambil");
         t.setDaemon(true);
         t.start();
     }
@@ -255,37 +231,30 @@ public class RiwayatStrukController extends BaseTableController {
             return;
         }
         riwayatListContainer.getChildren().clear();
-        riwayatRowItems.clear();
+        rowItems.clear();
 
-        boolean memberMode = isMemberMode();
-        boolean pengelolaMode = isPengelolaMode();
+        RiwayatViewMode mode = resolveEffectiveMode();
         syncRiwayatHeaderGrid();
 
-        String activeMemberId = (SessionManager.getActiveMember() != null
-                && SessionManager.getActiveMember().getIdPelanggan() != null)
-                        ? SessionManager.getActiveMember().getIdPelanggan().trim().toUpperCase()
-                        : "";
-        String activeKasirUsername = (SessionManager.getActiveKasir() != null
-                && SessionManager.getActiveKasir().getUsername() != null)
-                        ? SessionManager.getActiveKasir().getUsername().trim()
-                        : "";
+        List<Struk> strukList;
+        if (mode == RiwayatViewMode.MEMBER_RIWAYAT) {
+            String activeMemberId = (SessionManager.getActiveMember() != null
+                    && SessionManager.getActiveMember().getIdPelanggan() != null)
+                            ? SessionManager.getActiveMember().getIdPelanggan().trim()
+                            : "";
+            strukList = activeMemberId.isEmpty() ? new ArrayList<>() : strukDAO.getStrukByMember(activeMemberId);
+        } else if (mode == RiwayatViewMode.KELOLA_TRANSAKSI) {
+            strukList = strukDAO.getAllStruk();
+        } else {
+            String activeKasirUsername = (SessionManager.getActiveKasir() != null
+                    && SessionManager.getActiveKasir().getUsername() != null)
+                            ? SessionManager.getActiveKasir().getUsername().trim()
+                            : "";
+            strukList = strukDAO.getStrukByKasir(activeKasirUsername);
+        }
 
-        for (Struk s : strukDAO.getAllStruk()) {
-            if (memberMode) {
-                String idPel = (s.getPelanggan() != null && s.getPelanggan().getIdPelanggan() != null)
-                        ? s.getPelanggan().getIdPelanggan().trim().toUpperCase()
-                        : "";
-                if (activeMemberId.isEmpty() || !activeMemberId.equalsIgnoreCase(idPel)) {
-                    continue;
-                }
-            } else if (!pengelolaMode) {
-                String kasirStruk = s.getNamaKasir().trim();
-                if (!activeKasirUsername.isEmpty() && !kasirStruk.equalsIgnoreCase(activeKasirUsername)) {
-                    continue;
-                }
-            }
-
-            riwayatRowItems.add(createRiwayatRow(s, s.isSudahDiambil(), memberMode, pengelolaMode));
+        for (Struk s : strukList) {
+            rowItems.add(createRiwayatRow(s, s.isSudahDiambil(), mode));
         }
 
         filterRiwayatRows(searchRiwayatField != null ? searchRiwayatField.getText() : "");
@@ -296,11 +265,12 @@ public class RiwayatStrukController extends BaseTableController {
             return;
         }
         String lower = safeLower(keyword);
+        RiwayatViewMode mode = resolveEffectiveMode();
         riwayatListContainer.getChildren().clear();
 
-        if (isPengelolaMode()) {
+        if (mode == RiwayatViewMode.KELOLA_TRANSAKSI) {
             Map<String, List<RiwayatRowItem>> groupedByKasir = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            for (RiwayatRowItem row : riwayatRowItems) {
+            for (RiwayatRowItem row : rowItems) {
                 if (lower.isEmpty() || row.searchKey.contains(lower)) {
                     String kName = (row.kasirName != null && !row.kasirName.isEmpty()) ? row.kasirName : "Lainnya";
                     groupedByKasir.computeIfAbsent(kName, k -> new ArrayList<>()).add(row);
@@ -320,7 +290,7 @@ public class RiwayatStrukController extends BaseTableController {
                 }
             }
         } else {
-            for (RiwayatRowItem row : riwayatRowItems) {
+            for (RiwayatRowItem row : rowItems) {
                 if (lower.isEmpty() || row.searchKey.contains(lower)) {
                     riwayatListContainer.getChildren().add(row.container);
                 }
@@ -328,15 +298,7 @@ public class RiwayatStrukController extends BaseTableController {
         }
 
         if (riwayatListContainer.getChildren().isEmpty()) {
-            String emptyMsg;
-            if (isPengelolaMode()) {
-                emptyMsg = "Tidak ada data transaksi kasir yang ditemukan";
-            } else if (isMemberMode()) {
-                emptyMsg = "Belum ada riwayat pesanan untuk akun member Anda";
-            } else {
-                emptyMsg = "Belum ada data riwayat struk transaksi untuk akun kasir Anda";
-            }
-            Label emptyLbl = new Label(emptyMsg);
+            Label emptyLbl = new Label(mode.getEmptyMessage());
             emptyLbl.getStyleClass().add("empty-state-label");
             riwayatListContainer.getChildren().add(emptyLbl);
         }
@@ -356,15 +318,14 @@ public class RiwayatStrukController extends BaseTableController {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label omzetLbl = new Label("Total Transaksi Kasir: " + UiHelper.formatRupiah(totalOmzet));
+        Label omzetLbl = new Label("Total Transaksi Kasir: " + FormatUtil.formatRupiah(totalOmzet));
         omzetLbl.getStyleClass().add("kasir-group-omzet");
 
         box.getChildren().addAll(nameLbl, countBadge, spacer, omzetLbl);
         return box;
     }
 
-    private RiwayatRowItem createRiwayatRow(Struk s, boolean sudahDiambilAwal, boolean isMemberMode,
-            boolean isPengelolaMode) {
+    private RiwayatRowItem createRiwayatRow(Struk s, boolean sudahDiambilAwal, RiwayatViewMode mode) {
         RiwayatRowItem item = new RiwayatRowItem();
 
         String idTrx = s.getIdTransaksi() != null ? s.getIdTransaksi() : "-";
@@ -372,7 +333,7 @@ public class RiwayatStrukController extends BaseTableController {
         String kasir = s.getNamaKasir();
         String pelanggan = s.getFormattedPelanggan();
         double totalVal = s.getTotalHarga();
-        String totalText = UiHelper.formatRupiah(totalVal);
+        String totalText = FormatUtil.formatRupiah(totalVal);
 
         item.idTransaksi = idTrx;
         item.kasirName = kasir;
@@ -386,20 +347,18 @@ public class RiwayatStrukController extends BaseTableController {
             formattedPesanan = "• " + formattedPesanan;
         }
 
-        GridPane grid = new GridPane();
-        grid.setHgap(10.0);
-        grid.setAlignment(Pos.CENTER_LEFT);
-        grid.getStyleClass().add("menu-row-card");
+        GridPane grid = createRowCardGrid();
+        applyRiwayatColumnLayout(grid, mode);
 
-        Label idLbl = UiHelper.createReadOnlyLabel(idTrx, false);
-        Label waktuLbl = UiHelper.createReadOnlyLabel(waktu, true);
-        Label pelangganLbl = UiHelper.createReadOnlyLabel(pelanggan, false);
-        Label totalLbl = UiHelper.createReadOnlyLabel(totalText, true);
-        UiHelper.setSingleStyleClass(totalLbl, "badge-success", STATUS_BADGE_CLASSES);
-        Label pesananLbl = UiHelper.createReadOnlyLabel(formattedPesanan, false);
+        Label idLbl = UiComponentFactory.createReadOnlyLabel(idTrx, false);
+        Label waktuLbl = UiComponentFactory.createReadOnlyLabel(waktu, true);
+        Label pelangganLbl = UiComponentFactory.createReadOnlyLabel(pelanggan, false);
+        Label totalLbl = UiComponentFactory.createReadOnlyLabel(totalText, true);
+        UiComponentFactory.setSingleStyleClass(totalLbl, "badge-success", STATUS_BADGE_CLASSES);
+        Label pesananLbl = UiComponentFactory.createReadOnlyLabel(formattedPesanan, false);
 
         Button btnCetak = new Button("Lihat & Cetak");
-        btnCetak.setGraphic(UiHelper.createSvgIcon(UiHelper.PRINTER_ICON_PATH, 0.62, "btn-icon-accent"));
+        btnCetak.setGraphic(UiComponentFactory.createSvgIcon(IconPaths.PRINTER_ICON_PATH, 0.62, "btn-icon-accent"));
         btnCetak.setGraphicTextGap(6.0);
         btnCetak.getStyleClass().add("add-paket-item-btn");
         btnCetak.setMaxWidth(Double.MAX_VALUE);
@@ -411,17 +370,8 @@ public class RiwayatStrukController extends BaseTableController {
 
         centerVertically(idLbl, waktuLbl, pelangganLbl, totalLbl, pesananLbl, btnCetak);
 
-        if (isMemberMode) {
+        if (mode == RiwayatViewMode.MEMBER_RIWAYAT) {
             item.searchKey = (idTrx + " " + waktu + " " + pelanggan + " " + rawPesanan).toLowerCase();
-            grid.getColumnConstraints().addAll(
-                    rangedColumn(155.0, 165.0, 175.0, null),
-                    rangedColumn(130.0, 140.0, 150.0, HPos.CENTER),
-                    rangedColumn(135.0, 155.0, 180.0, null),
-                    rangedColumn(110.0, 120.0, 130.0, HPos.CENTER),
-                    growingColumn(180.0, 230.0),
-                    fixedColumn(120.0, HPos.CENTER),
-                    fixedColumn(125.0, HPos.CENTER));
-
             Label statusAmbilLbl = createStatusDiambilBadge(sudahDiambilAwal);
             centerVertically(statusAmbilLbl);
 
@@ -432,22 +382,11 @@ public class RiwayatStrukController extends BaseTableController {
             grid.add(pesananLbl, 4, 0);
             grid.add(btnCetak, 5, 0);
             grid.add(statusAmbilLbl, 6, 0);
-        } else if (isPengelolaMode) {
+        } else if (mode == RiwayatViewMode.KELOLA_TRANSAKSI) {
             item.searchKey = (idTrx + " " + waktu + " " + kasir + " " + pelanggan + " " + rawPesanan).toLowerCase();
-            grid.getColumnConstraints().addAll(
-                    rangedColumn(145.0, 155.0, 165.0, null),
-                    rangedColumn(125.0, 135.0, 145.0, HPos.CENTER),
-                    rangedColumn(70.0, 80.0, 90.0, HPos.CENTER),
-                    rangedColumn(130.0, 150.0, 175.0, null),
-                    rangedColumn(105.0, 115.0, 125.0, HPos.CENTER),
-                    growingColumn(160.0, 210.0),
-                    fixedColumn(115.0, HPos.CENTER),
-                    fixedColumn(115.0, HPos.CENTER),
-                    fixedColumn(55.0, HPos.CENTER));
-
-            Label kasirLbl = UiHelper.createReadOnlyLabel(kasir, true);
+            Label kasirLbl = UiComponentFactory.createReadOnlyLabel(kasir, true);
             Label statusAmbilLbl = createStatusDiambilBadge(sudahDiambilAwal);
-            Button deleteBtn = UiHelper.createTrashButton(() -> handleDeleteStruk(s));
+            Button deleteBtn = UiComponentFactory.createTrashButton(() -> handleDeleteStruk(s));
             centerVertically(kasirLbl, statusAmbilLbl, deleteBtn);
 
             grid.add(idLbl, 0, 0);
@@ -461,18 +400,7 @@ public class RiwayatStrukController extends BaseTableController {
             grid.add(deleteBtn, 8, 0);
         } else {
             item.searchKey = (idTrx + " " + waktu + " " + kasir + " " + pelanggan + " " + rawPesanan).toLowerCase();
-            grid.getColumnConstraints().addAll(
-                    rangedColumn(145.0, 155.0, 165.0, null),
-                    rangedColumn(125.0, 135.0, 145.0, HPos.CENTER),
-                    rangedColumn(70.0, 80.0, 90.0, HPos.CENTER),
-                    rangedColumn(130.0, 150.0, 175.0, null),
-                    rangedColumn(105.0, 115.0, 125.0, HPos.CENTER),
-                    growingColumn(160.0, 210.0),
-                    fixedColumn(115.0, HPos.CENTER),
-                    fixedColumn(120.0, HPos.CENTER),
-                    fixedColumn(70.0, HPos.CENTER));
-
-            Label kasirLbl = UiHelper.createReadOnlyLabel(kasir, true);
+            Label kasirLbl = UiComponentFactory.createReadOnlyLabel(kasir, true);
 
             Button btnPanggil = new Button("Panggil");
             btnPanggil.setMaxWidth(Double.MAX_VALUE);
@@ -510,8 +438,9 @@ public class RiwayatStrukController extends BaseTableController {
     }
 
     private Label createStatusDiambilBadge(boolean sudahDiambil) {
-        Label statusAmbilLbl = UiHelper.createReadOnlyLabel(sudahDiambil ? "Sudah Diambil" : "Belum Diambil", true);
-        UiHelper.setSingleStyleClass(statusAmbilLbl, sudahDiambil ? "badge-success" : "badge-danger",
+        Label statusAmbilLbl = UiComponentFactory.createReadOnlyLabel(sudahDiambil ? "Sudah Diambil" : "Belum Diambil",
+                true);
+        UiComponentFactory.setSingleStyleClass(statusAmbilLbl, sudahDiambil ? "badge-success" : "badge-danger",
                 STATUS_BADGE_CLASSES);
         return statusAmbilLbl;
     }

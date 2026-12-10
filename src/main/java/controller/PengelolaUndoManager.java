@@ -1,10 +1,12 @@
 package main.java.controller;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -30,13 +32,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import main.java.database.BackupCategory;
 import main.java.database.UndoBackupDAO;
-import main.java.util.UiHelper;
+import main.java.util.DialogMode;
+import main.java.util.ModalDialogHelper;
+import main.java.util.UiComponentFactory;
 
 public class PengelolaUndoManager {
     private static final String[] HISTORY_BTN_CLASSES = {
             "history-btn", "history-btn-enabled"
     };
+    private static final String PROP_UNDO_FLUSHER = "undo_flusher";
 
     private final UndoBackupDAO undoBackupDAO = new UndoBackupDAO();
 
@@ -53,7 +59,7 @@ public class PengelolaUndoManager {
         public final VBox listContainer;
         public final Button addRowButton;
         public final Button updateButton;
-        public final String category;
+        public final BackupCategory category;
 
         public UndoBinding(
                 Parent targetPane,
@@ -62,7 +68,7 @@ public class PengelolaUndoManager {
                 VBox listContainer,
                 Button addRowButton,
                 Button updateButton,
-                String category) {
+                BackupCategory category) {
             this.targetPane = targetPane;
             this.topHeaderBar = topHeaderBar;
             this.insertBeforeNode = insertBeforeNode;
@@ -87,7 +93,7 @@ public class PengelolaUndoManager {
         }
     }
 
-    public void attach(BaseTableController controller) {
+    public <R extends TableRowItem> void attach(UndoableTableController<R> controller) {
         if (controller == null) {
             return;
         }
@@ -98,12 +104,14 @@ public class PengelolaUndoManager {
 
         Parent targetPane = binding.targetPane;
         VBox listContainer = binding.listContainer;
-        String category = binding.category;
+        BackupCategory category = binding.category;
 
         Deque<UndoableAction> undoStack = new ArrayDeque<>();
         Deque<UndoableAction> redoStack = new ArrayDeque<>();
         AtomicBoolean isApplying = new AtomicBoolean(false);
-        List<Runnable> pendingFlushers = new ArrayList<>();
+        List<WeakReference<TextField>> trackedTextFields = new ArrayList<>();
+
+        Runnable flushAllPending = () -> flushPendingTextFields(trackedTextFields);
 
         Button btnUndo = createHistoryButton("↶ Undo", "Batalkan perubahan terakhir (Ctrl+Z)");
         Button btnRedo = createHistoryButton("↷ Redo", "Ulangi perubahan terakhir (Ctrl+Y)");
@@ -117,9 +125,7 @@ public class PengelolaUndoManager {
         updateButtonState.run();
 
         btnUndo.setOnAction(e -> {
-            for (Runnable flush : new ArrayList<>(pendingFlushers)) {
-                flush.run();
-            }
+            flushAllPending.run();
             if (undoStack.isEmpty()) {
                 return;
             }
@@ -135,9 +141,7 @@ public class PengelolaUndoManager {
         });
 
         btnRedo.setOnAction(e -> {
-            for (Runnable flush : new ArrayList<>(pendingFlushers)) {
-                flush.run();
-            }
+            flushAllPending.run();
             if (redoStack.isEmpty()) {
                 return;
             }
@@ -188,14 +192,16 @@ public class PengelolaUndoManager {
 
         if (binding.updateButton != null && binding.updateButton.getProperties().get("update_btn_hooked") == null) {
             binding.updateButton.getProperties().put("update_btn_hooked", Boolean.TRUE);
-            hookUpdateDatabaseButton(binding.updateButton, undoStack, redoStack, pendingFlushers, updateButtonState);
+            hookUpdateDatabaseButton(binding.updateButton, controller, undoStack, redoStack,
+                    flushAllPending, updateButtonState);
         }
 
         Runnable scanAndHookRows = () -> {
+            trackedTextFields.removeIf(ref -> ref.get() == null);
             for (Node rowNode : listContainer.getChildren()) {
                 if (rowNode instanceof GridPane) {
                     hookRowGrid((GridPane) rowNode, listContainer, controller, category,
-                            undoStack, redoStack, isApplying, pendingFlushers, updateButtonState);
+                            undoStack, redoStack, isApplying, trackedTextFields, updateButtonState);
                 }
             }
         };
@@ -204,11 +210,29 @@ public class PengelolaUndoManager {
         listContainer.getChildren().addListener((ListChangeListener<Node>) change -> Platform.runLater(scanAndHookRows));
     }
 
-    private void hookUpdateDatabaseButton(
+    private void flushPendingTextFields(List<WeakReference<TextField>> trackedTextFields) {
+        Iterator<WeakReference<TextField>> it = trackedTextFields.iterator();
+        while (it.hasNext()) {
+            TextField tf = it.next().get();
+            if (tf == null) {
+                it.remove();
+                continue;
+            }
+            if (tf.getScene() != null) {
+                Object flusher = tf.getProperties().get(PROP_UNDO_FLUSHER);
+                if (flusher instanceof Runnable) {
+                    ((Runnable) flusher).run();
+                }
+            }
+        }
+    }
+
+    private <R extends TableRowItem> void hookUpdateDatabaseButton(
             Button updateBtn,
+            UndoableTableController<R> controller,
             Deque<UndoableAction> undoStack,
             Deque<UndoableAction> redoStack,
-            List<Runnable> pendingFlushers,
+            Runnable flushAllPending,
             Runnable updateButtonState) {
 
         EventHandler<ActionEvent> originalUpdateHandler = updateBtn.getOnAction();
@@ -217,14 +241,12 @@ public class PengelolaUndoManager {
         }
 
         updateBtn.setOnAction(event -> {
-            for (Runnable flush : new ArrayList<>(pendingFlushers)) {
-                flush.run();
-            }
+            flushAllPending.run();
 
             Stage ownerStage = updateBtn.getScene() != null ? (Stage) updateBtn.getScene().getWindow() : null;
-            boolean confirmed = UiHelper.showDialog(
+            boolean confirmed = ModalDialogHelper.showDialog(
                     ownerStage,
-                    "UPDATE",
+                    DialogMode.UPDATE,
                     "Yakin update seluruh baris di database saat ini?",
                     "⚠  Anda tidak dapat membatalkan perubahan ini dengan Undo",
                     null);
@@ -233,16 +255,19 @@ public class PengelolaUndoManager {
             }
 
             originalUpdateHandler.handle(event);
-            undoStack.clear();
-            redoStack.clear();
-            updateButtonState.run();
+            // Hanya bersihkan riwayat Undo/Redo jika validasi & penyimpanan ke database berhasil
+            if (controller.isLastUpdateSucceeded()) {
+                undoStack.clear();
+                redoStack.clear();
+                updateButtonState.run();
+            }
         });
     }
 
-    private void hookAddRowButton(
+    private <R extends TableRowItem> void hookAddRowButton(
             Button addBtn,
             VBox listContainer,
-            BaseTableController controller,
+            UndoableTableController<R> controller,
             Deque<UndoableAction> undoStack,
             Deque<UndoableAction> redoStack,
             AtomicBoolean isApplying,
@@ -272,7 +297,7 @@ public class PengelolaUndoManager {
 
             if (addedGrid != null) {
                 final GridPane targetGrid = addedGrid;
-                final Object rowItemObj = controller.findRowItemByGrid(targetGrid);
+                final R rowItemObj = controller.findRowItemByGrid(targetGrid);
 
                 undoStack.push(new UndoableAction() {
                     @Override
@@ -300,15 +325,15 @@ public class PengelolaUndoManager {
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private void hookRowGrid(
+    private <R extends TableRowItem> void hookRowGrid(
             GridPane rowGrid,
             VBox listContainer,
-            BaseTableController controller,
-            String category,
+            UndoableTableController<R> controller,
+            BackupCategory category,
             Deque<UndoableAction> undoStack,
             Deque<UndoableAction> redoStack,
             AtomicBoolean isApplying,
-            List<Runnable> pendingFlushers,
+            List<WeakReference<TextField>> trackedTextFields,
             Runnable pushCallback) {
 
         if (rowGrid.getProperties().get("row_hooked") != null) {
@@ -320,7 +345,7 @@ public class PengelolaUndoManager {
             if (n instanceof TextField) {
                 TextField tf = (TextField) n;
                 if (tf.isEditable() && !tf.getStyleClass().contains("menu-id-readonly")) {
-                    hookEditableTextField(tf, undoStack, redoStack, isApplying, pendingFlushers, pushCallback);
+                    hookEditableTextField(tf, undoStack, redoStack, isApplying, trackedTextFields, pushCallback);
                 }
             } else if (n instanceof CheckBox) {
                 CheckBox cb = (CheckBox) n;
@@ -384,7 +409,7 @@ public class PengelolaUndoManager {
             Deque<UndoableAction> undoStack,
             Deque<UndoableAction> redoStack,
             AtomicBoolean isApplying,
-            List<Runnable> pendingFlushers,
+            List<WeakReference<TextField>> trackedTextFields,
             Runnable pushCallback) {
 
         final String[] committedVal = { tf.getText() != null ? tf.getText() : "" };
@@ -414,7 +439,8 @@ public class PengelolaUndoManager {
             }
         };
 
-        pendingFlushers.add(commitChange);
+        tf.getProperties().put(PROP_UNDO_FLUSHER, commitChange);
+        trackedTextFields.add(new WeakReference<>(tf));
         debounce.setOnFinished(e -> commitChange.run());
 
         tf.textProperty().addListener((obs, oldVal, newVal) -> {
@@ -433,12 +459,12 @@ public class PengelolaUndoManager {
         });
     }
 
-    private void hookTrashButton(
+    private <R extends TableRowItem> void hookTrashButton(
             Button trashBtn,
             GridPane rowGrid,
             VBox listContainer,
-            BaseTableController controller,
-            String category,
+            UndoableTableController<R> controller,
+            BackupCategory category,
             Deque<UndoableAction> undoStack,
             Deque<UndoableAction> redoStack,
             AtomicBoolean isApplying,
@@ -455,20 +481,20 @@ public class PengelolaUndoManager {
                 info = new DeleteItemInfo("", "Konfirmasi Hapus Data", "", "Apakah Anda yakin ingin menghapus data tersebut?");
             }
             Stage ownerStage = trashBtn.getScene() != null ? (Stage) trashBtn.getScene().getWindow() : null;
-            boolean confirmed = UiHelper.showDialog(
-                    ownerStage, "DELETE", info.dialogTitle, info.badgeText, info.messageText);
+            boolean confirmed = ModalDialogHelper.showDialog(
+                    ownerStage, DialogMode.DELETE, info.dialogTitle, info.badgeText, info.messageText);
             if (!confirmed) {
                 return;
             }
 
             final int vboxIdx = listContainer.getChildren().indexOf(rowGrid);
-            final Object rowItemObj = controller.findRowItemByGrid(rowGrid);
+            final R rowItemObj = controller.findRowItemByGrid(rowGrid);
             final int ctrlIdx = rowItemObj != null ? controller.indexOfRowItem(rowItemObj) : 0;
             final UndoBackupDAO.RecordBackup dbBackup = undoBackupDAO.captureBeforeDelete(category, info.primaryKey);
 
             originalDeleteHandler.handle(event);
 
-            if (!"TRANSAKSI".equals(category) && listContainer.getChildren().contains(rowGrid)) {
+            if (category != BackupCategory.TRANSAKSI && listContainer.getChildren().contains(rowGrid)) {
                 return;
             }
             if (isApplying.get()) {
@@ -481,7 +507,7 @@ public class PengelolaUndoManager {
                     if (dbBackup != null && dbBackup.existedInDb()) {
                         undoBackupDAO.restore(dbBackup);
                     }
-                    if ("TRANSAKSI".equals(category)) {
+                    if (category == BackupCategory.TRANSAKSI) {
                         controller.refreshData();
                         return;
                     }
@@ -499,7 +525,7 @@ public class PengelolaUndoManager {
                     if (dbBackup != null && dbBackup.existedInDb()) {
                         undoBackupDAO.delete(dbBackup);
                     }
-                    if ("TRANSAKSI".equals(category)) {
+                    if (category == BackupCategory.TRANSAKSI) {
                         controller.refreshData();
                         return;
                     }
@@ -523,7 +549,8 @@ public class PengelolaUndoManager {
     }
 
     private void applyHistoryButtonStyle(Button btn, boolean enabled) {
-        UiHelper.setSingleStyleClass(btn, enabled ? "history-btn-enabled" : "history-btn", HISTORY_BTN_CLASSES);
+        UiComponentFactory.setSingleStyleClass(btn, enabled ? "history-btn-enabled" : "history-btn",
+                HISTORY_BTN_CLASSES);
     }
 
     private List<Node> collectAllDescendantNodes(Parent parent) {

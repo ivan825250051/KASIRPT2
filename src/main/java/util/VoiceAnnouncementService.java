@@ -27,16 +27,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.application.Platform;
-import javafx.scene.Group;
 import javafx.scene.control.Button;
-import javafx.scene.shape.SVGPath;
 import main.java.model.Struk;
 
 public final class VoiceAnnouncementService {
-
     public static final String CLASS_BTN_PANGGIL_IDLE = "btn-panggil";
     public static final String CLASS_BTN_PANGGIL_ACTIVE = "btn-panggil-active";
     public static final String CLASS_BTN_PANGGIL_QUEUED = "btn-panggil-queued";
+
+    private static final String VOICE_WORKER_SCRIPT_RESOURCE = "/resources/scripts/voice_worker.ps1";
 
     private static final String[] ALL_BTN_CLASSES = {
             CLASS_BTN_PANGGIL_IDLE, CLASS_BTN_PANGGIL_ACTIVE, CLASS_BTN_PANGGIL_QUEUED
@@ -108,7 +107,7 @@ public final class VoiceAnnouncementService {
     }
 
     public static void applyIdleStyle(Button btnPanggil) {
-        applyButtonState(btnPanggil, "Panggil", CLASS_BTN_PANGGIL_IDLE, UiHelper.SPEAKER_ICON_PATH);
+        applyButtonState(btnPanggil, "Panggil", CLASS_BTN_PANGGIL_IDLE, IconPaths.SPEAKER_ICON_PATH);
     }
 
     public static void bindButton(String idTransaksi, Button btnPanggil) {
@@ -183,23 +182,14 @@ public final class VoiceAnnouncementService {
         }
     }
 
-    private static Group createIcon(String svgPath) {
-        SVGPath icon = new SVGPath();
-        icon.setContent(svgPath);
-        icon.setScaleX(0.62);
-        icon.setScaleY(0.62);
-        icon.getStyleClass().add("panggil-icon");
-        return new Group(icon);
-    }
-
     private static void applyButtonState(Button btn, String text, String styleClass, String svgPath) {
         if (btn == null) {
             return;
         }
         btn.setText(text);
-        btn.setGraphic(createIcon(svgPath));
+        btn.setGraphic(UiComponentFactory.createSvgIcon(svgPath, 0.62, "panggil-icon"));
         btn.setGraphicTextGap(6.0);
-        UiHelper.setSingleStyleClass(btn, styleClass, ALL_BTN_CLASSES);
+        UiComponentFactory.setSingleStyleClass(btn, styleClass, ALL_BTN_CLASSES);
     }
 
     private static boolean isAlreadyActiveOrQueued(String idTrx) {
@@ -289,12 +279,12 @@ public final class VoiceAnnouncementService {
                     continue;
                 }
                 if (id.equals(activeId)) {
-                    applyButtonState(btn, "Memanggil", CLASS_BTN_PANGGIL_ACTIVE, UiHelper.SPEAKER_ICON_PATH);
+                    applyButtonState(btn, "Memanggil", CLASS_BTN_PANGGIL_ACTIVE, IconPaths.SPEAKER_ICON_PATH);
                 } else if (queuePositions.containsKey(id)) {
                     applyButtonState(btn, "Antrean #" + queuePositions.get(id), CLASS_BTN_PANGGIL_QUEUED,
-                            UiHelper.QUEUE_ICON_PATH);
+                            IconPaths.QUEUE_ICON_PATH);
                 } else {
-                    applyButtonState(btn, "Panggil", CLASS_BTN_PANGGIL_IDLE, UiHelper.SPEAKER_ICON_PATH);
+                    applyButtonState(btn, "Panggil", CLASS_BTN_PANGGIL_IDLE, IconPaths.SPEAKER_ICON_PATH);
                 }
             }
         };
@@ -488,8 +478,9 @@ public final class VoiceAnnouncementService {
         }
         resetAudioWorker();
         try {
+            String scriptContent = ResourceHelper.readTextResource(VOICE_WORKER_SCRIPT_RESOURCE);
             File scriptFile = new File(System.getProperty("java.io.tmpdir"), "rockpizza_voice_worker.ps1");
-            Files.write(scriptFile.toPath(), buildPersistentAudioWorkerScript().getBytes(StandardCharsets.UTF_8));
+            Files.write(scriptFile.toPath(), scriptContent.getBytes(StandardCharsets.UTF_8));
 
             ProcessBuilder pb = new ProcessBuilder(
                     "powershell", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass",
@@ -554,94 +545,5 @@ public final class VoiceAnnouncementService {
                 }
             }));
         }
-    }
-
-    private static String buildPersistentAudioWorkerScript() {
-        return "$ProgressPreference = 'SilentlyContinue'\n"
-                + "Add-Type -AssemblyName PresentationCore\n"
-                + "Add-Type -AssemblyName WindowsBase\n"
-                + "Add-Type -AssemblyName System.Speech\n"
-                + "$script:synth = New-Object System.Speech.Synthesis.SpeechSynthesizer\n"
-                + "$script:synth.Volume = 100\n"
-                + "$script:synth.Rate = -1\n"
-                + "foreach ($v in $script:synth.GetInstalledVoices()) {\n"
-                + "    if ($v.Enabled -and $v.VoiceInfo.Culture.Name -like 'id*') {\n"
-                + "        $script:synth.SelectVoice($v.VoiceInfo.Name)\n"
-                + "        break\n"
-                + "    }\n"
-                + "}\n"
-                + "function Invoke-PlayMp3([string]$path) {\n"
-                + "    [Console]::Beep(784, 150)\n"
-                + "    [Console]::Beep(1046, 220)\n"
-                + "    $script:playOk = $false\n"
-                + "    $script:playFinished = $false\n"
-                + "    $script:activeFrame = New-Object System.Windows.Threading.DispatcherFrame\n"
-                + "    $script:activePlayer = New-Object System.Windows.Media.MediaPlayer\n"
-                + "    $script:activePlayer.Volume = 1.0\n"
-                + "    $script:activePlayer.add_MediaOpened({\n"
-                + "        if ($script:activePlayer -ne $null) { $script:activePlayer.Play() }\n"
-                + "    })\n"
-                + "    $script:activePlayer.add_MediaEnded({\n"
-                + "        $script:playOk = $true\n"
-                + "        $script:playFinished = $true\n"
-                + "        if ($script:activeFrame -ne $null) { $script:activeFrame.Continue = $false }\n"
-                + "    })\n"
-                + "    $script:activePlayer.add_MediaFailed({\n"
-                + "        $script:playOk = $false\n"
-                + "        $script:playFinished = $true\n"
-                + "        if ($script:activeFrame -ne $null) { $script:activeFrame.Continue = $false }\n"
-                + "    })\n"
-                + "    $timer = New-Object System.Windows.Threading.DispatcherTimer\n"
-                + "    $timer.Interval = [TimeSpan]::FromSeconds(18)\n"
-                + "    $timer.add_Tick({\n"
-                + "        param($s, $e)\n"
-                + "        $s.Stop()\n"
-                + "        $script:playFinished = $true\n"
-                + "        if ($script:activeFrame -ne $null) { $script:activeFrame.Continue = $false }\n"
-                + "    })\n"
-                + "    try {\n"
-                + "        $timer.Start()\n"
-                + "        $script:activePlayer.Open([uri]::new($path))\n"
-                + "        if (-not $script:playFinished) {\n"
-                + "            [System.Windows.Threading.Dispatcher]::PushFrame($script:activeFrame)\n"
-                + "        }\n"
-                + "    } finally {\n"
-                + "        $timer.Stop()\n"
-                + "        if ($script:activePlayer -ne $null) {\n"
-                + "            $script:activePlayer.Stop()\n"
-                + "            $script:activePlayer.Close()\n"
-                + "            $script:activePlayer = $null\n"
-                + "        }\n"
-                + "        $script:activeFrame = $null\n"
-                + "    }\n"
-                + "}\n"
-                + "[Console]::Out.WriteLine('READY')\n"
-                + "[Console]::Out.Flush()\n"
-                + "while ($null -ne ($line = [Console]::In.ReadLine())) {\n"
-                + "    if ([string]::IsNullOrWhiteSpace($line)) { continue }\n"
-                + "    $idx = $line.IndexOf('|')\n"
-                + "    if ($idx -le 0) { continue }\n"
-                + "    $cmd = $line.Substring(0, $idx)\n"
-                + "    $payload = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($line.Substring($idx + 1)))\n"
-                + "    if ($cmd -eq 'PLAY') {\n"
-                + "        try {\n"
-                + "            Invoke-PlayMp3 $payload | Out-Null\n"
-                + "            [Console]::Out.WriteLine($(if ($script:playOk) { 'OK' } else { 'ERR' }))\n"
-                + "        } catch {\n"
-                + "            [Console]::Out.WriteLine('ERR')\n"
-                + "        }\n"
-                + "        [Console]::Out.Flush()\n"
-                + "    } elseif ($cmd -eq 'SPEAK') {\n"
-                + "        try {\n"
-                + "            [Console]::Beep(784, 150)\n"
-                + "            [Console]::Beep(1046, 220)\n"
-                + "            $script:synth.Speak($payload)\n"
-                + "            [Console]::Out.WriteLine('OK')\n"
-                + "        } catch {\n"
-                + "            [Console]::Out.WriteLine('ERR')\n"
-                + "        }\n"
-                + "        [Console]::Out.Flush()\n"
-                + "    }\n"
-                + "}\n";
     }
 }

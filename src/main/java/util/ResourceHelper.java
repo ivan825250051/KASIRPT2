@@ -1,9 +1,11 @@
 package main.java.util;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 
@@ -30,6 +32,21 @@ public final class ResourceHelper {
             return new FileInputStream(srcFile);
         }
         return ResourceHelper.class.getResourceAsStream(path);
+    }
+
+    public static String readTextResource(String path) throws Exception {
+        try (InputStream is = openResourceStream(path)) {
+            if (is == null) {
+                throw new IllegalStateException("File resource " + path + " tidak ditemukan");
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int read;
+            while ((read = is.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
     }
 
     public static Parent loadFxml(FXMLLoader loader, String path) throws Exception {

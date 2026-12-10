@@ -1,12 +1,11 @@
 package main.java.model;
 
-public class Pelanggan extends Person implements Login {
+public class Pelanggan extends Person {
     private String idPelanggan;
     private String nama;
     private int noMeja;
     private int poin;
     private int akumulasiPoin;
-    private boolean statusLogin;
 
     public Pelanggan(String nama, int noMeja) {
         this("-", nama, "", noMeja, 0, 0);
@@ -21,13 +20,12 @@ public class Pelanggan extends Person implements Login {
     }
 
     public Pelanggan(String idPelanggan, String nama, String password, int noMeja, int poin, int akumulasiPoin) {
-        super(password);
+        super(password, false);
         this.idPelanggan = idPelanggan;
         this.nama = nama;
         this.noMeja = noMeja;
         this.poin = poin;
         this.akumulasiPoin = akumulasiPoin;
-        this.statusLogin = false;
     }
 
     public boolean isMember() {
@@ -104,32 +102,6 @@ public class Pelanggan extends Person implements Login {
     @Override
     public String getRole() {
         return isMember() ? "MEMBER" : "NON_MEMBER";
-    }
-
-    @Override
-    public void setPassword(String password) {
-        super.setPassword(password);
-    }
-
-    @Override
-    public String getPassword() {
-        return super.getPassword();
-    }
-
-    @Override
-    public boolean prosesLogin() {
-        this.statusLogin = true;
-        return true;
-    }
-
-    @Override
-    public void setStatusLogin(boolean statusLogin) {
-        this.statusLogin = statusLogin;
-    }
-
-    @Override
-    public boolean getStatusLogin() {
-        return statusLogin;
     }
 
     @Override

@@ -1,14 +1,12 @@
 package main.java.model;
 
-public class Kasir extends Person implements Login {
+public class Kasir extends Person {
     private String username;
-    private boolean statusLogin;
     private boolean isPengelola;
 
     public Kasir(String username, String password, boolean statusLogin, boolean isPengelola) {
-        super(password);
+        super(password, statusLogin);
         this.username = username;
-        this.statusLogin = statusLogin;
         this.isPengelola = isPengelola;
     }
 
@@ -17,12 +15,12 @@ public class Kasir extends Person implements Login {
     }
 
     public Kasir(String username) {
-        super("");
+        super("", false);
         this.username = username;
     }
 
     public Kasir() {
-        super("");
+        super("", false);
     }
 
     public void setUsername(String username) {
@@ -54,31 +52,5 @@ public class Kasir extends Person implements Login {
     @Override
     public String getRole() {
         return isPengelola ? "PENGELOLA" : "KASIR";
-    }
-
-    @Override
-    public void setPassword(String password) {
-        super.setPassword(password);
-    }
-
-    @Override
-    public String getPassword() {
-        return super.getPassword();
-    }
-
-    @Override
-    public boolean prosesLogin() {
-        this.statusLogin = true;
-        return true;
-    }
-
-    @Override
-    public void setStatusLogin(boolean statusLogin) {
-        this.statusLogin = statusLogin;
-    }
-
-    @Override
-    public boolean getStatusLogin() {
-        return statusLogin;
     }
 }

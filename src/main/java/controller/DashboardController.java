@@ -1,6 +1,5 @@
 package main.java.controller;
 
-import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -16,8 +15,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -28,11 +25,11 @@ import main.java.model.Kasir;
 import main.java.util.ResourceHelper;
 import main.java.util.SessionManager;
 import main.java.util.ThemeManager;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 import main.java.util.VoiceAnnouncementService;
 import main.java.view.CustomerDisplayWindow;
 
-public class DashboardController {
+public class DashboardController extends BaseController {
 
     @FXML
     private Label lblActiveKasir;
@@ -81,6 +78,11 @@ public class DashboardController {
         }
     }
 
+    @Override
+    protected Scene getActiveScene() {
+        return mainContentPane != null ? mainContentPane.getScene() : null;
+    }
+
     @FXML
     private void handleToggleTheme() {
         ThemeManager.toggleTheme();
@@ -96,14 +98,14 @@ public class DashboardController {
         }
         if (btnRiwayatStruk != null) {
             btnRiwayatStruk.setText("Riwayat Pesanan");
-            tampilkanButton(btnRiwayatStruk);
+            setPaneVisible(btnRiwayatStruk, true);
             moveButtonAfter(btnRiwayatStruk, btnRiwayatVoucher);
         }
 
-        sembunyikanButton(btnStruk);
-        sembunyikanButton(btnMenu);
-        sembunyikanButton(btnPerson);
-        sembunyikanButton(btnKasir);
+        setPaneVisible(btnStruk, false);
+        setPaneVisible(btnMenu, false);
+        setPaneVisible(btnPerson, false);
+        setPaneVisible(btnKasir, false);
         setActiveButton(null);
 
         showWelcomeScreen(
@@ -114,7 +116,7 @@ public class DashboardController {
         Platform.runLater(() -> preloadViewsSequentially(Arrays.asList(
                 () -> openSimpleTab("Tukar Poin", "/resources/tukar_poin.fxml", false, false),
                 () -> openSimpleTab("Riwayat Voucher", "/resources/riwayat_voucher.fxml", false, false),
-                () -> openRiwayatStrukTab("Riwayat Pesanan", "RIWAYAT_MEMBER", false),
+                () -> openRiwayatStrukTab("Riwayat Pesanan", RiwayatViewMode.MEMBER_RIWAYAT, false),
                 () -> openSimpleTab("Daftar Menu Restoran", "/resources/daftar_menu.fxml", false, false)), 0));
     }
 
@@ -125,21 +127,21 @@ public class DashboardController {
         }
         if (btnRiwayatStruk != null) {
             btnRiwayatStruk.setText("Riwayat Struk");
-            tampilkanButton(btnRiwayatStruk);
+            setPaneVisible(btnRiwayatStruk, true);
         }
         if (btnPerson != null) {
             btnPerson.setText("Buat Member");
-            tampilkanButton(btnPerson);
+            setPaneVisible(btnPerson, true);
         }
         if (btnDaftarMenu != null) {
             btnDaftarMenu.setText("Daftar Menu");
-            tampilkanButton(btnDaftarMenu);
+            setPaneVisible(btnDaftarMenu, true);
         }
 
-        sembunyikanButton(btnMenu);
-        sembunyikanButton(btnKasir);
-        sembunyikanButton(btnVoucher);
-        sembunyikanButton(btnRiwayatVoucher);
+        setPaneVisible(btnMenu, false);
+        setPaneVisible(btnKasir, false);
+        setPaneVisible(btnVoucher, false);
+        setPaneVisible(btnRiwayatVoucher, false);
         setActiveButton(null);
 
         showWelcomeScreen(
@@ -151,7 +153,7 @@ public class DashboardController {
             CustomerDisplayWindow.open();
             preloadViewsSequentially(Arrays.asList(
                     () -> openSimpleTab("Transaksi Kasir", "/resources/transaksi_kasir.fxml", false, false),
-                    () -> openRiwayatStrukTab("Riwayat Struk", "RIWAYAT", false),
+                    () -> openRiwayatStrukTab("Riwayat Struk", RiwayatViewMode.KASIR_RIWAYAT, false),
                     () -> openSimpleTab("Buat Member Baru", "/resources/buat_member.fxml", false, false),
                     () -> openSimpleTab("Daftar Menu Restoran", "/resources/daftar_menu.fxml", false, false)), 0);
         });
@@ -170,13 +172,13 @@ public class DashboardController {
         }
         if (btnRiwayatStruk != null) {
             btnRiwayatStruk.setText("Kelola Transaksi");
-            tampilkanButton(btnRiwayatStruk);
+            setPaneVisible(btnRiwayatStruk, true);
             moveButtonAfter(btnRiwayatStruk, btnVoucher);
         }
 
-        sembunyikanButton(btnStruk);
-        sembunyikanButton(btnRiwayatVoucher);
-        sembunyikanButton(btnDaftarMenu);
+        setPaneVisible(btnStruk, false);
+        setPaneVisible(btnRiwayatVoucher, false);
+        setPaneVisible(btnDaftarMenu, false);
         setActiveButton(null);
 
         showWelcomeScreen(
@@ -189,7 +191,7 @@ public class DashboardController {
                 () -> openPersonTab("Kelola Member", false, false),
                 () -> openPersonTab("Kelola Kasir", true, false),
                 () -> openSimpleTab("Kelola Voucher", "/resources/kelola_voucher.fxml", true, false),
-                () -> openRiwayatStrukTab("Kelola Transaksi", "KELOLA_TRANSAKSI", false)), 0));
+                () -> openRiwayatStrukTab("Kelola Transaksi", RiwayatViewMode.KELOLA_TRANSAKSI, false)), 0));
     }
 
     private void showWelcomeScreen(String userName, String roleLabel, String description) {
@@ -197,29 +199,7 @@ public class DashboardController {
             return;
         }
 
-        StackPane logoCircle = new StackPane();
-        logoCircle.setPrefSize(120.0, 120.0);
-        logoCircle.setMaxSize(120.0, 120.0);
-        logoCircle.getStyleClass().add("logo-circle");
-
-        try (InputStream logoStream = ResourceHelper.openResourceStream("/resources/logo.png")) {
-            if (logoStream != null) {
-                ImageView logoView = new ImageView(new Image(logoStream));
-                logoView.setFitWidth(84.0);
-                logoView.setFitHeight(84.0);
-                logoView.setPreserveRatio(true);
-                logoView.setSmooth(true);
-                logoCircle.getChildren().add(logoView);
-            } else {
-                Label fallbackLogo = new Label("🍕");
-                fallbackLogo.setStyle("-fx-font-size: 46px;");
-                logoCircle.getChildren().add(fallbackLogo);
-            }
-        } catch (Exception e) {
-            Label fallbackLogo = new Label("🍕");
-            fallbackLogo.setStyle("-fx-font-size: 46px;");
-            logoCircle.getChildren().add(fallbackLogo);
-        }
+        StackPane logoCircle = UiComponentFactory.createLogoCircle(120.0, 84.0, 46);
 
         Label roleBadge = new Label("ROCK PIZZA  •  " + roleLabel);
         roleBadge.getStyleClass().add("welcome-role-badge");
@@ -289,8 +269,7 @@ public class DashboardController {
         if (mainContentPane == null || content == null) {
             return;
         }
-        content.setVisible(false);
-        content.setManaged(false);
+        setPaneVisible(content, false);
         viewCache.put(title, content);
         mainContentPane.getChildren().add(content);
         if (selectNow) {
@@ -307,25 +286,9 @@ public class DashboardController {
             return;
         }
         for (Node child : mainContentPane.getChildren()) {
-            boolean isTarget = (child == target);
-            child.setVisible(isTarget);
-            child.setManaged(isTarget);
+            setPaneVisible(child, child == target);
         }
         target.toFront();
-    }
-
-    private void tampilkanButton(Button btn) {
-        if (btn != null) {
-            btn.setVisible(true);
-            btn.setManaged(true);
-        }
-    }
-
-    private void sembunyikanButton(Button btn) {
-        if (btn != null) {
-            btn.setVisible(false);
-            btn.setManaged(false);
-        }
     }
 
     private void setActiveButton(Button activeBtn) {
@@ -333,7 +296,7 @@ public class DashboardController {
                 btnDaftarMenu };
         for (Button btn : buttons) {
             if (btn != null) {
-                UiHelper.setSingleStyleClass(btn, btn == activeBtn ? "sidebar-btn-active" : "sidebar-btn",
+                UiComponentFactory.setSingleStyleClass(btn, btn == activeBtn ? "sidebar-btn-active" : "sidebar-btn",
                         "sidebar-btn", "sidebar-btn-active");
             }
         }
@@ -393,15 +356,15 @@ public class DashboardController {
     private void handleOpenRiwayatStruk() {
         setActiveButton(btnRiwayatStruk);
         if (SessionManager.isPengelola()) {
-            openRiwayatStrukTab("Kelola Transaksi", "KELOLA_TRANSAKSI", true);
+            openRiwayatStrukTab("Kelola Transaksi", RiwayatViewMode.KELOLA_TRANSAKSI, true);
         } else if (SessionManager.isMember()) {
-            openRiwayatStrukTab("Riwayat Pesanan", "RIWAYAT_MEMBER", true);
+            openRiwayatStrukTab("Riwayat Pesanan", RiwayatViewMode.MEMBER_RIWAYAT, true);
         } else {
-            openRiwayatStrukTab("Riwayat Struk", "RIWAYAT", true);
+            openRiwayatStrukTab("Riwayat Struk", RiwayatViewMode.KASIR_RIWAYAT, true);
         }
     }
 
-    private void openRiwayatStrukTab(String title, String mode, boolean selectNow) {
+    private void openRiwayatStrukTab(String title, RiwayatViewMode mode, boolean selectNow) {
         if (mainContentPane == null) {
             return;
         }
@@ -416,7 +379,7 @@ public class DashboardController {
             Parent content = ResourceHelper.loadFxml(loader, "/resources/riwayat_struk.fxml");
             RiwayatStrukController controller = loader.getController();
             controller.setViewMode(mode);
-            if ("KELOLA_TRANSAKSI".equals(mode)) {
+            if (mode == RiwayatViewMode.KELOLA_TRANSAKSI) {
                 undoManager.attach(controller);
             }
             registerView(title, content, selectNow);
@@ -461,8 +424,8 @@ public class DashboardController {
             FXMLLoader loader = new FXMLLoader();
             Parent content = ResourceHelper.loadFxml(loader, fxmlPath);
             Object controller = loader.getController();
-            if (attachUndo && controller instanceof BaseTableController) {
-                undoManager.attach((BaseTableController) controller);
+            if (attachUndo && controller instanceof UndoableTableController<?>) {
+                undoManager.attach((UndoableTableController<?>) controller);
             }
             registerView(title, content, selectNow);
         } catch (Exception e) {
@@ -510,9 +473,5 @@ public class DashboardController {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    private void showAlert(String title, String msg) {
-        UiHelper.showWarningAlert(mainContentPane, title, msg);
     }
 }

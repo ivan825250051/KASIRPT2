@@ -20,13 +20,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import main.java.database.BackupCategory;
 import main.java.database.MenuDAO;
 import main.java.model.Menu;
 import main.java.model.MenuPaket;
 import main.java.model.MenuSatuan;
-import main.java.util.UiHelper;
+import main.java.util.FormatUtil;
+import main.java.util.InputFilterUtil;
+import main.java.util.UiComponentFactory;
 
-public class MenuTableController extends BaseTableController {
+public class MenuTableController extends EditableTableController<MenuTableController.MenuRowItem> {
     private static final ObservableList<String> KATEGORI_LIST = FXCollections.observableArrayList(
             "Pizza", "PastaAndRice", "Snack", "Drink", "Lainnya");
 
@@ -48,10 +51,9 @@ public class MenuTableController extends BaseTableController {
     private Button btnUpdateAll;
 
     private final MenuDAO menuDAO = new MenuDAO();
-    private final List<MenuRowItem> rowItems = new ArrayList<>();
     private final ObservableList<String> satuanOptions = FXCollections.observableArrayList();
 
-    private static class MenuRowItem {
+    public static class MenuRowItem implements TableRowItem {
         String originalId;
         String originalNama;
         float originalHarga;
@@ -68,6 +70,11 @@ public class MenuTableController extends BaseTableController {
         VBox paketItemsContainer;
         final List<ComboBox<String>> paketItemCombos = new ArrayList<>();
         CheckBox statusCheck;
+
+        @Override
+        public GridPane getContainer() {
+            return container;
+        }
     }
 
     @FXML
@@ -90,43 +97,18 @@ public class MenuTableController extends BaseTableController {
     }
 
     @Override
-    public Object findRowItemByGrid(GridPane targetGrid) {
-        return findInListByGrid(rowItems, r -> r.container, targetGrid);
-    }
-
-    @Override
-    public int indexOfRowItem(Object rowItem) {
-        return rowItem instanceof MenuRowItem ? rowItems.indexOf(rowItem) : -1;
-    }
-
-    @Override
-    public void removeRowItem(Object rowItem) {
-        if (rowItem instanceof MenuRowItem) {
-            rowItems.remove(rowItem);
-        }
-    }
-
-    @Override
-    public void insertRowItem(int index, Object rowItem) {
-        if (rowItem instanceof MenuRowItem && !rowItems.contains(rowItem)) {
-            int clamped = Math.min(Math.max(0, index), rowItems.size());
-            rowItems.add(clamped, (MenuRowItem) rowItem);
-        }
-    }
-
-    @Override
     public PengelolaUndoManager.UndoBinding getUndoBinding() {
         return new PengelolaUndoManager.UndoBinding(
-                rootPane, topHeaderBar, searchField, menuListContainer, btnTambahMenu, btnUpdateAll, "MENU");
+                rootPane, topHeaderBar, searchField, menuListContainer, btnTambahMenu, btnUpdateAll,
+                BackupCategory.MENU);
     }
 
     @Override
     public PengelolaUndoManager.DeleteItemInfo buildDeleteItemInfo(GridPane targetGrid) {
-        Object found = findRowItemByGrid(targetGrid);
-        if (!(found instanceof MenuRowItem)) {
+        MenuRowItem row = findRowItemByGrid(targetGrid);
+        if (row == null) {
             return null;
         }
-        MenuRowItem row = (MenuRowItem) found;
         String idMenu = safeTrim(row.idField.getText());
         String primaryKey = (row.originalId != null && !row.originalId.trim().isEmpty())
                 ? row.originalId.trim()
@@ -134,7 +116,7 @@ public class MenuTableController extends BaseTableController {
         String namaMenu = safeTrim(row.namaField.getText());
         String harga = safeTrim(row.hargaField.getText());
         String labelNama = !namaMenu.isEmpty() ? namaMenu : "(Menu Baru)";
-        String hargaFormatted = UiHelper.formatNumericString(harga);
+        String hargaFormatted = FormatUtil.formatNumericString(harga);
         String badgeText = "🍕  " + labelNama + " (" + idMenu + ")"
                 + (!hargaFormatted.isEmpty() ? "  •  Rp " + hargaFormatted : "");
         return new PengelolaUndoManager.DeleteItemInfo(
@@ -166,7 +148,7 @@ public class MenuTableController extends BaseTableController {
         try {
             List<Menu> allMenus = menuDAO.getAllMenu();
             for (Menu m : allMenus) {
-                if (m instanceof MenuSatuan) {
+                if (!m.isPaket()) {
                     satuanOptions.add(m.getId() + " - " + m.getNama());
                 }
             }
@@ -238,7 +220,7 @@ public class MenuTableController extends BaseTableController {
         ComboBox<String> tipeBox = new ComboBox<>(FXCollections.observableArrayList("Satuan", "Paket"));
         tipeBox.setMaxWidth(Double.MAX_VALUE);
         tipeBox.getStyleClass().add("menu-input");
-        UiHelper.configureDownwardDropdown(tipeBox);
+        UiComponentFactory.configureDownwardDropdown(tipeBox);
 
         TextField idField = createReadOnlyTextField("", false);
 
@@ -251,8 +233,8 @@ public class MenuTableController extends BaseTableController {
         TextField hargaField = new TextField();
         hargaField.setMaxWidth(Double.MAX_VALUE);
         hargaField.getStyleClass().add("menu-input");
-        UiHelper.applyNumericOnlyFilter(hargaField, 9);
-        HBox hargaStepperBox = UiHelper.createNumberStepper(hargaField, 1000, 0, true);
+        InputFilterUtil.applyNumericOnlyFilter(hargaField, 9);
+        HBox hargaStepperBox = UiComponentFactory.createNumberStepper(hargaField, 1000, 0, true);
 
         TextField deskripsiField = new TextField();
         deskripsiField.setPrefWidth(160.0);
@@ -264,8 +246,8 @@ public class MenuTableController extends BaseTableController {
         kategoriBox.setPrefWidth(240.0);
         kategoriBox.setMaxWidth(Double.MAX_VALUE);
         kategoriBox.getStyleClass().add("menu-input");
-        UiHelper.configureDownwardDropdown(kategoriBox);
-        UiHelper.applyPlaceholderCell(kategoriBox, "-- Pilih Kategori");
+        UiComponentFactory.configureDownwardDropdown(kategoriBox);
+        UiComponentFactory.applyPlaceholderCell(kategoriBox, "-- Pilih Kategori");
 
         VBox paketItemsContainer = new VBox(5.0);
         Button addPaketItemBtn = new Button("+ Tambah Isi Paket");
@@ -284,7 +266,7 @@ public class MenuTableController extends BaseTableController {
         CheckBox statusCheck = new CheckBox();
         statusCheck.setSelected(true);
 
-        Button deleteBtn = UiHelper.createTrashButton(() -> handleDeleteRow(item));
+        Button deleteBtn = UiComponentFactory.createTrashButton(() -> handleDeleteRow(item));
 
         item.container = grid;
         item.tipeBox = tipeBox;
@@ -316,17 +298,18 @@ public class MenuTableController extends BaseTableController {
             statusCheck.setSelected(menu.getStatus());
             tipeBox.setDisable(true);
 
-            if (menu instanceof MenuPaket) {
-                tipeBox.setValue("Paket");
-                setPaneVisible(kategoriBox, false);
-                setPaneVisible(paketBox, true);
+            boolean isPaket = menu.isPaket();
+            tipeBox.setValue(menu.getTipeMenu());
+            setPaneVisible(kategoriBox, !isPaket);
+            setPaneVisible(paketBox, isPaket);
 
-                String rawDaftar = ((MenuPaket) menu).getDaftarMenu();
+            if (isPaket) {
+                String rawDaftar = menu.getSpesifikValue();
                 item.paketItemsContainer.getChildren().clear();
                 item.paketItemCombos.clear();
 
                 StringBuilder normDaftar = new StringBuilder();
-                if (rawDaftar != null && !rawDaftar.trim().isEmpty()) {
+                if (!rawDaftar.trim().isEmpty()) {
                     for (String code : rawDaftar.split("[;,]")) {
                         String cleanCode = code.trim();
                         if (!cleanCode.isEmpty()) {
@@ -342,13 +325,9 @@ public class MenuTableController extends BaseTableController {
                 if (item.paketItemCombos.isEmpty()) {
                     addPaketDropdownRow(item, null);
                 }
-            } else if (menu instanceof MenuSatuan) {
-                tipeBox.setValue("Satuan");
-                setPaneVisible(kategoriBox, true);
-                setPaneVisible(paketBox, false);
-
-                String kat = ((MenuSatuan) menu).getKategori();
-                if (kat != null && !kat.trim().isEmpty()) {
+            } else {
+                String kat = menu.getSpesifikValue();
+                if (!kat.trim().isEmpty()) {
                     kategoriBox.setValue(KATEGORI_LIST.contains(kat) ? kat : "Lainnya");
                 }
                 item.originalSpesifik = kategoriBox.getValue() != null ? kategoriBox.getValue() : "";
@@ -362,7 +341,8 @@ public class MenuTableController extends BaseTableController {
             setPaneVisible(paketBox, false);
         }
 
-        centerVertically(tipeBox, idField, namaField, hargaStepperBox, deskripsiField, spesifikCell, statusCheck, deleteBtn);
+        centerVertically(tipeBox, idField, namaField, hargaStepperBox, deskripsiField, spesifikCell, statusCheck,
+                deleteBtn);
 
         grid.add(tipeBox, 0, 0);
         grid.add(idField, 1, 0);
@@ -383,8 +363,8 @@ public class MenuTableController extends BaseTableController {
         ComboBox<String> combo = new ComboBox<>(satuanOptions);
         combo.setMaxWidth(Double.MAX_VALUE);
         combo.getStyleClass().add("menu-input");
-        UiHelper.configureDownwardDropdown(combo);
-        UiHelper.applyPlaceholderCell(combo, "-- Pilih Isi Paket");
+        UiComponentFactory.configureDownwardDropdown(combo);
+        UiComponentFactory.applyPlaceholderCell(combo, "-- Pilih Isi Paket");
         HBox.setHgrow(combo, Priority.ALWAYS);
 
         if (selectedMenuId != null && !selectedMenuId.trim().isEmpty()) {
@@ -483,6 +463,7 @@ public class MenuTableController extends BaseTableController {
 
     @FXML
     private void handleUpdateAll() {
+        markUpdateResult(false);
         setStatusText(statusInfoLabel, "");
         List<Menu> validatedMenus = new ArrayList<>();
 
@@ -562,42 +543,39 @@ public class MenuTableController extends BaseTableController {
             }
         }
 
-        try {
-            int updatedCount = 0;
-            for (int i = 0; i < rowItems.size(); i++) {
-                MenuRowItem row = rowItems.get(i);
-                Menu menuObj = validatedMenus.get(i);
+        List<Menu> toInsert = new ArrayList<>();
+        List<MenuDAO.MenuUpdateEntry> toUpdate = new ArrayList<>();
 
-                if (row.originalId == null || row.originalId.isEmpty()) {
-                    menuDAO.saveMenu(menuObj);
-                    row.originalId = menuObj.getId();
-                    updatedCount++;
-                } else {
-                    String spesifikBaru = menuObj.getSpesifikValue();
-                    boolean spesifikBerubah = (menuObj instanceof MenuPaket)
-                            ? !spesifikBaru.equalsIgnoreCase(row.originalSpesifik)
-                            : !spesifikBaru.equals(row.originalSpesifik);
+        for (int i = 0; i < rowItems.size(); i++) {
+            MenuRowItem row = rowItems.get(i);
+            Menu menuObj = validatedMenus.get(i);
 
-                    boolean changed = !menuObj.getId().equals(row.originalId)
-                            || !menuObj.getNama().equals(row.originalNama)
-                            || Float.compare(menuObj.getHarga(), row.originalHarga) != 0
-                            || !menuObj.getDeskripsi().equals(row.originalDeskripsi)
-                            || menuObj.getStatus() != row.originalStatus
-                            || spesifikBerubah;
+            if (row.originalId == null || row.originalId.isEmpty()) {
+                toInsert.add(menuObj);
+            } else {
+                boolean changed = !menuObj.getId().equals(row.originalId)
+                        || !menuObj.getNama().equals(row.originalNama)
+                        || Float.compare(menuObj.getHarga(), row.originalHarga) != 0
+                        || !menuObj.getDeskripsi().equals(row.originalDeskripsi)
+                        || menuObj.getStatus() != row.originalStatus
+                        || menuObj.isSpesifikChanged(row.originalSpesifik);
 
-                    if (changed) {
-                        menuDAO.updateMenu(menuObj, row.originalId);
-                        row.originalId = menuObj.getId();
-                        updatedCount++;
-                    }
+                if (changed) {
+                    toUpdate.add(new MenuDAO.MenuUpdateEntry(menuObj, row.originalId));
                 }
             }
+        }
 
+        int updatedCount = toInsert.size() + toUpdate.size();
+        try {
             if (updatedCount > 0) {
+                menuDAO.saveAndUpdateMenus(toInsert, toUpdate);
+                markUpdateResult(true);
                 refreshList();
                 setStatusText(statusInfoLabel,
                         "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
             } else {
+                markUpdateResult(true);
                 setStatusText(statusInfoLabel, "Tidak ada perubahan menu yang perlu disimpan");
             }
         } catch (SQLException e) {

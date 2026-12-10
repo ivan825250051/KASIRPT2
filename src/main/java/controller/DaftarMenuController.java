@@ -14,9 +14,8 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import main.java.database.MenuDAO;
 import main.java.model.Menu;
-import main.java.model.MenuPaket;
-import main.java.model.MenuSatuan;
-import main.java.util.UiHelper;
+import main.java.util.FormatUtil;
+import main.java.util.UiComponentFactory;
 
 public class DaftarMenuController extends BaseTableController {
     private static final String[] BADGE_CLASSES = {
@@ -92,31 +91,9 @@ public class DaftarMenuController extends BaseTableController {
         CatalogRowItem item = new CatalogRowItem();
         String tipe = menu.getTipeMenu();
         String nama = menu.getNama() != null ? menu.getNama() : "-";
-        String hargaText = UiHelper.formatRupiah(menu.getHarga());
+        String hargaText = FormatUtil.formatRupiah(menu.getHarga());
         String deskripsi = menu.getDeskripsi() != null ? menu.getDeskripsi() : "-";
-
-        String infoSpesifik;
-        if (menu instanceof MenuPaket) {
-            String rawDaftar = ((MenuPaket) menu).getDaftarMenu();
-            StringBuilder sb = new StringBuilder();
-            if (rawDaftar != null && !rawDaftar.trim().isEmpty()) {
-                for (String code : rawDaftar.split("[;,]")) {
-                    String trimmed = code.trim().toUpperCase();
-                    if (!trimmed.isEmpty()) {
-                        if (sb.length() > 0) {
-                            sb.append("\n");
-                        }
-                        String mName = satuanNameMap.getOrDefault(trimmed, trimmed);
-                        sb.append("• ").append(mName);
-                    }
-                }
-            }
-            infoSpesifik = sb.length() > 0 ? sb.toString() : "-";
-        } else if (menu instanceof MenuSatuan) {
-            infoSpesifik = ((MenuSatuan) menu).getKategori();
-        } else {
-            infoSpesifik = "-";
-        }
+        String infoSpesifik = menu.formatSpesifikDisplay(satuanNameMap);
 
         boolean tersedia = menu.getStatus();
         item.searchKey = (tipe + " " + nama + " " + deskripsi + " " + infoSpesifik).toLowerCase();
@@ -129,13 +106,13 @@ public class DaftarMenuController extends BaseTableController {
                 growingColumn(200.0, 250.0),
                 fixedColumn(95.0, HPos.CENTER));
 
-        Label tipeLabel = UiHelper.createReadOnlyLabel(tipe, true);
-        Label namaLabel = UiHelper.createReadOnlyLabel(nama, false);
-        Label hargaLabel = UiHelper.createReadOnlyLabel(hargaText, true);
-        Label deskripsiLabel = UiHelper.createReadOnlyLabel(deskripsi, false);
-        Label spesifikLabel = UiHelper.createReadOnlyLabel(infoSpesifik, false);
-        Label statusLabel = UiHelper.createReadOnlyLabel(tersedia ? "Tersedia" : "Habis", true);
-        UiHelper.setSingleStyleClass(statusLabel, tersedia ? "badge-success" : "badge-danger", BADGE_CLASSES);
+        Label tipeLabel = UiComponentFactory.createReadOnlyLabel(tipe, true);
+        Label namaLabel = UiComponentFactory.createReadOnlyLabel(nama, false);
+        Label hargaLabel = UiComponentFactory.createReadOnlyLabel(hargaText, true);
+        Label deskripsiLabel = UiComponentFactory.createReadOnlyLabel(deskripsi, false);
+        Label spesifikLabel = UiComponentFactory.createReadOnlyLabel(infoSpesifik, false);
+        Label statusLabel = UiComponentFactory.createReadOnlyLabel(tersedia ? "Tersedia" : "Habis", true);
+        UiComponentFactory.setSingleStyleClass(statusLabel, tersedia ? "badge-success" : "badge-danger", BADGE_CLASSES);
 
         centerVertically(tipeLabel, namaLabel, hargaLabel, deskripsiLabel, spesifikLabel, statusLabel);
 

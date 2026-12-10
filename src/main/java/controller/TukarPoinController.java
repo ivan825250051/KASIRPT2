@@ -8,7 +8,6 @@ import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import main.java.database.MenuDAO;
@@ -17,11 +16,12 @@ import main.java.database.VoucherDAO;
 import main.java.model.Menu;
 import main.java.model.Pelanggan;
 import main.java.model.Voucher;
+import main.java.util.FormatUtil;
 import main.java.util.SessionManager;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 import main.java.util.VoucherBarcodeDialog;
 
-public class TukarPoinController extends BaseTableController {
+public class TukarPoinController extends BaseController {
     private static final String[] SIMULASI_CLASSES = {
             "status-muted-label", "status-success-label", "status-error-label"
     };
@@ -63,35 +63,18 @@ public class TukarPoinController extends BaseTableController {
     }
 
     private void setupMemberMenuComboFormat(ComboBox<Menu> combo) {
-        if (combo == null) {
-            return;
-        }
-        UiHelper.configureDownwardDropdown(combo);
-        combo.setCellFactory(param -> new ListCell<Menu>() {
-            @Override
-            protected void updateItem(Menu item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                } else {
+        UiComponentFactory.configureComboBoxCells(
+                combo,
+                "-- Pilih Menu untuk Ditukar --",
+                item -> {
                     int poinHarga = Math.round(item.getHarga());
-                    setText(item.getNama() + " — " + UiHelper.formatNumber(poinHarga) + " Poin ("
-                            + UiHelper.formatRupiah(poinHarga) + ")");
-                }
-            }
-        });
-        combo.setButtonCell(new ListCell<Menu>() {
-            @Override
-            protected void updateItem(Menu item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText("-- Pilih Menu untuk Ditukar --");
-                } else {
+                    return item.getNama() + " — " + FormatUtil.formatNumber(poinHarga) + " Poin ("
+                            + FormatUtil.formatRupiah(poinHarga) + ")";
+                },
+                item -> {
                     int poinHarga = Math.round(item.getHarga());
-                    setText(item.getNama() + " (" + UiHelper.formatNumber(poinHarga) + " Poin)");
-                }
-            }
-        });
+                    return item.getNama() + " (" + FormatUtil.formatNumber(poinHarga) + " Poin)";
+                });
     }
 
     private void updateSimulasiMember(Menu selectedMenu) {
@@ -100,7 +83,7 @@ public class TukarPoinController extends BaseTableController {
                 memberPoinButuhField.clear();
             }
             if (lblSimulasiPoin != null) {
-                UiHelper.setSingleStyleClass(lblSimulasiPoin, "status-muted-label", SIMULASI_CLASSES);
+                UiComponentFactory.setSingleStyleClass(lblSimulasiPoin, "status-muted-label", SIMULASI_CLASSES);
                 lblSimulasiPoin.setText("Silakan pilih menu terlebih dahulu");
             }
             return;
@@ -108,8 +91,8 @@ public class TukarPoinController extends BaseTableController {
 
         int poinButuh = Math.round(selectedMenu.getHarga());
         if (memberPoinButuhField != null) {
-            memberPoinButuhField.setText(UiHelper.formatNumber(poinButuh) + " Poin (Setara "
-                    + UiHelper.formatRupiah(poinButuh) + ")");
+            memberPoinButuhField.setText(FormatUtil.formatNumber(poinButuh) + " Poin (Setara "
+                    + FormatUtil.formatRupiah(poinButuh) + ")");
         }
 
         Pelanggan currentMember = SessionManager.getActiveMember();
@@ -118,19 +101,18 @@ public class TukarPoinController extends BaseTableController {
         if (lblSimulasiPoin != null) {
             if (poinDimiliki >= poinButuh) {
                 int sisa = poinDimiliki - poinButuh;
-                UiHelper.setSingleStyleClass(lblSimulasiPoin, "status-success-label", SIMULASI_CLASSES);
+                UiComponentFactory.setSingleStyleClass(lblSimulasiPoin, "status-success-label", SIMULASI_CLASSES);
                 lblSimulasiPoin.setText("Poin mencukupi! Estimasi sisa poin Anda setelah ditukar: "
-                        + UiHelper.formatNumber(sisa) + " Poin");
+                        + FormatUtil.formatNumber(sisa) + " Poin");
             } else {
                 int kurang = poinButuh - poinDimiliki;
-                UiHelper.setSingleStyleClass(lblSimulasiPoin, "status-error-label", SIMULASI_CLASSES);
-                lblSimulasiPoin.setText("Poin belum cukup (Kurang " + UiHelper.formatNumber(kurang) + " Poin lagi)");
+                UiComponentFactory.setSingleStyleClass(lblSimulasiPoin, "status-error-label", SIMULASI_CLASSES);
+                lblSimulasiPoin.setText("Poin belum cukup (Kurang " + FormatUtil.formatNumber(kurang) + " Poin lagi)");
             }
         }
     }
 
     @FXML
-    @Override
     public void refreshData() {
         try {
             List<Menu> allMenus = menuDAO.getAllMenu();
@@ -157,10 +139,10 @@ public class TukarPoinController extends BaseTableController {
                     lblMemberIdentity.setText(active.getIdPelanggan() + " - " + active.getNama());
                 }
                 if (lblMemberPoinAktif != null) {
-                    lblMemberPoinAktif.setText(UiHelper.formatNumber(active.getPoin()) + " Poin");
+                    lblMemberPoinAktif.setText(FormatUtil.formatNumber(active.getPoin()) + " Poin");
                 }
                 if (lblMemberAkumulasi != null) {
-                    lblMemberAkumulasi.setText(UiHelper.formatNumber(active.getAkumulasiPoin()) + " Poin");
+                    lblMemberAkumulasi.setText(FormatUtil.formatNumber(active.getAkumulasiPoin()) + " Poin");
                 }
                 updateSimulasiMember(memberMenuComboBox != null ? memberMenuComboBox.getValue() : null);
             }
@@ -187,9 +169,9 @@ public class TukarPoinController extends BaseTableController {
         if (member.getPoin() < poinButuh) {
             showAlert(
                     "Poin Tidak Cukup",
-                    "Poin aktif Anda (" + UiHelper.formatNumber(member.getPoin())
+                    "Poin aktif Anda (" + FormatUtil.formatNumber(member.getPoin())
                             + " Poin) belum mencukupi untuk menukar "
-                            + menu.getNama() + " (" + UiHelper.formatNumber(poinButuh) + " Poin)");
+                            + menu.getNama() + " (" + FormatUtil.formatNumber(poinButuh) + " Poin)");
             return;
         }
 

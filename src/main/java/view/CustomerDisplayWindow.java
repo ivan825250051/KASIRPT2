@@ -35,11 +35,18 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import main.java.util.FormatUtil;
 import main.java.util.ResourceHelper;
 import main.java.util.ThemeManager;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 
 public class CustomerDisplayWindow {
+
+    private enum LeftPanelMode {
+        BRANDING,
+        QRIS,
+        SUCCESS
+    }
 
     public static class DisplayCartItem {
         public final String namaMenu;
@@ -104,10 +111,6 @@ public class CustomerDisplayWindow {
         }
         boolean openNow = isOpen();
         runOnFxThread(() -> listener.accept(openNow));
-    }
-
-    public static void setStateListener(Consumer<Boolean> listener) {
-        addStateListener(listener);
     }
 
     private static void notifyStateChanged(boolean open) {
@@ -242,7 +245,7 @@ public class CustomerDisplayWindow {
 
             if (items != null && !items.isEmpty() && successPane != null && successPane.isVisible()) {
                 stopSuccessTimer();
-                showLeftMode("BRANDING");
+                showLeftMode(LeftPanelMode.BRANDING);
             }
 
             cartListContainer.getChildren().clear();
@@ -259,7 +262,7 @@ public class CustomerDisplayWindow {
                 lblJumlahItem.setText(totalItems + " Item");
             }
             if (lblTotalHarga != null) {
-                lblTotalHarga.setText(UiHelper.formatRupiah(totalHarga));
+                lblTotalHarga.setText(FormatUtil.formatRupiah(totalHarga));
             }
         });
     }
@@ -286,7 +289,7 @@ public class CustomerDisplayWindow {
             refreshQrisGraphic();
 
             if (lblQrisTotal != null) {
-                lblQrisTotal.setText(UiHelper.formatRupiah(totalHarga));
+                lblQrisTotal.setText(FormatUtil.formatRupiah(totalHarga));
             }
             if (lblQrisDetail != null) {
                 String trx = idTransaksi != null ? idTransaksi : "-";
@@ -294,7 +297,7 @@ public class CustomerDisplayWindow {
                         : "Pelanggan Umum";
                 lblQrisDetail.setText(pel + "\nNo. Transaksi: " + trx);
             }
-            showLeftMode("QRIS");
+            showLeftMode(LeftPanelMode.QRIS);
         });
     }
 
@@ -304,7 +307,7 @@ public class CustomerDisplayWindow {
                 return;
             }
             stopSuccessTimer();
-            showLeftMode("BRANDING");
+            showLeftMode(LeftPanelMode.BRANDING);
         });
     }
 
@@ -317,15 +320,15 @@ public class CustomerDisplayWindow {
 
             if (lblSuccessDetail != null) {
                 String trx = idTransaksi != null ? idTransaksi : "-";
-                lblSuccessDetail.setText("Total Dibayar: " + UiHelper.formatRupiah(totalHarga)
+                lblSuccessDetail.setText("Total Dibayar: " + FormatUtil.formatRupiah(totalHarga)
                         + "\nNo. Transaksi: " + trx);
             }
 
-            showLeftMode("SUCCESS");
+            showLeftMode(LeftPanelMode.SUCCESS);
             successResetTimer = new PauseTransition(Duration.seconds(4.5));
             successResetTimer.setOnFinished(e -> {
                 if (stage != null && stage.isShowing()) {
-                    showLeftMode("BRANDING");
+                    showLeftMode(LeftPanelMode.BRANDING);
                 }
             });
             successResetTimer.playFromStart();
@@ -422,25 +425,7 @@ public class CustomerDisplayWindow {
         box.setPadding(new Insets(32.0));
         box.getStyleClass().add("customer-brand-panel");
 
-        StackPane logoCircle = new StackPane();
-        logoCircle.setPrefSize(108.0, 108.0);
-        logoCircle.setMaxSize(108.0, 108.0);
-        logoCircle.getStyleClass().add("logo-circle");
-
-        try (InputStream logoStream = ResourceHelper.openResourceStream("/resources/logo.png")) {
-            if (logoStream != null) {
-                ImageView logoView = new ImageView(new Image(logoStream));
-                logoView.setFitWidth(76.0);
-                logoView.setFitHeight(76.0);
-                logoView.setPreserveRatio(true);
-                logoView.setSmooth(true);
-                logoCircle.getChildren().add(logoView);
-            } else {
-                addFallbackLogo(logoCircle);
-            }
-        } catch (Exception e) {
-            addFallbackLogo(logoCircle);
-        }
+        StackPane logoCircle = UiComponentFactory.createLogoCircle(108.0, 76.0, 42);
 
         Label titleLbl = new Label("ROCK PIZZA");
         titleLbl.getStyleClass().add("brand-title");
@@ -462,12 +447,6 @@ public class CustomerDisplayWindow {
 
         box.getChildren().addAll(logoCircle, titleLbl, subLbl, sep, infoLbl);
         return box;
-    }
-
-    private static void addFallbackLogo(StackPane holder) {
-        Label fallbackIcon = new Label("🍕");
-        fallbackIcon.setStyle("-fx-font-size: 42px;");
-        holder.getChildren().add(fallbackIcon);
     }
 
     private static VBox buildQrisPane() {
@@ -617,10 +596,10 @@ public class CustomerDisplayWindow {
         applyCartColumnConstraints(grid);
 
         Label namaLbl = createCellLabel(item.namaMenu, false);
-        Label hargaLbl = createCellLabel(UiHelper.formatRupiah(item.hargaSatuan), true);
+        Label hargaLbl = createCellLabel(FormatUtil.formatRupiah(item.hargaSatuan), true);
         Label qtyLbl = createCellLabel(String.valueOf(item.qty), true);
         Label subLbl = createCellLabel(
-                item.isVoucher ? "GRATIS" : UiHelper.formatRupiah(item.subtotal), true);
+                item.isVoucher ? "GRATIS" : FormatUtil.formatRupiah(item.subtotal), true);
 
         if (item.isVoucher) {
             subLbl.getStyleClass().remove("menu-id-readonly");
@@ -653,7 +632,7 @@ public class CustomerDisplayWindow {
     }
 
     private static Label createCellLabel(String text, boolean center) {
-        Label lbl = UiHelper.createReadOnlyLabel(text, center);
+        Label lbl = UiComponentFactory.createReadOnlyLabel(text, center);
         lbl.setStyle("-fx-font-size: 13px;");
         return lbl;
     }
@@ -728,10 +707,10 @@ public class CustomerDisplayWindow {
         gc.fillRect(x + 14, y + 14, size - 28, size - 28);
     }
 
-    private static void showLeftMode(String mode) {
-        setPaneState(brandingPane, "BRANDING".equals(mode));
-        setPaneState(qrisPane, "QRIS".equals(mode));
-        setPaneState(successPane, "SUCCESS".equals(mode));
+    private static void showLeftMode(LeftPanelMode mode) {
+        setPaneState(brandingPane, mode == LeftPanelMode.BRANDING);
+        setPaneState(qrisPane, mode == LeftPanelMode.QRIS);
+        setPaneState(successPane, mode == LeftPanelMode.SUCCESS);
     }
 
     private static void setPaneState(VBox pane, boolean visible) {

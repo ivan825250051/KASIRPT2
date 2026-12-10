@@ -9,10 +9,47 @@ import java.util.ArrayList;
 import java.util.List;
 import main.java.model.Kasir;
 import main.java.model.Pelanggan;
+import main.java.util.FormatUtil;
 import main.java.util.PasswordHelper;
 
 public class PersonDAO extends BaseDAO {
     private static Process logoutWatchdogProcess;
+
+    public static final class MemberUpdateEntry {
+        private final Pelanggan pelanggan;
+        private final String oldId;
+
+        public MemberUpdateEntry(Pelanggan pelanggan, String oldId) {
+            this.pelanggan = pelanggan;
+            this.oldId = oldId;
+        }
+
+        public Pelanggan getPelanggan() {
+            return pelanggan;
+        }
+
+        public String getOldId() {
+            return oldId;
+        }
+    }
+
+    public static final class KasirUpdateEntry {
+        private final Kasir kasir;
+        private final String oldUsername;
+
+        public KasirUpdateEntry(Kasir kasir, String oldUsername) {
+            this.kasir = kasir;
+            this.oldUsername = oldUsername;
+        }
+
+        public Kasir getKasir() {
+            return kasir;
+        }
+
+        public String getOldUsername() {
+            return oldUsername;
+        }
+    }
 
     public static synchronized void startLogoutWatchdog(String username) {
         stopLogoutWatchdog();
@@ -182,6 +219,37 @@ public class PersonDAO extends BaseDAO {
         });
     }
 
+    public void saveAndUpdateKasir(List<Kasir> toInsert, List<KasirUpdateEntry> toUpdate) throws SQLException {
+        if ((toInsert == null || toInsert.isEmpty()) && (toUpdate == null || toUpdate.isEmpty())) {
+            return;
+        }
+        executeInTransaction(conn -> {
+            if (toInsert != null && !toInsert.isEmpty()) {
+                String insertSql = "INSERT INTO public.kasir (username, password, status_login, is_pengelola) VALUES (?, ?, false, false)";
+                try (PreparedStatement pstmt = conn.prepareStatement(insertSql)) {
+                    for (Kasir k : toInsert) {
+                        pstmt.setString(1, k.getUsername());
+                        pstmt.setString(2, k.getPassword());
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
+                }
+            }
+            if (toUpdate != null && !toUpdate.isEmpty()) {
+                String updateSql = "UPDATE public.kasir SET username = ?, password = ? WHERE username = ? AND is_pengelola = false";
+                try (PreparedStatement pstmt = conn.prepareStatement(updateSql)) {
+                    for (KasirUpdateEntry entry : toUpdate) {
+                        pstmt.setString(1, entry.getKasir().getUsername());
+                        pstmt.setString(2, entry.getKasir().getPassword());
+                        pstmt.setString(3, entry.getOldUsername());
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
+                }
+            }
+        });
+    }
+
     public void deleteKasir(String username) throws SQLException {
         executeUpdate(conn -> {
             String sql = "DELETE FROM public.kasir WHERE username = ? AND is_pengelola = false";
@@ -225,24 +293,19 @@ public class PersonDAO extends BaseDAO {
 
     public String generateMemberId() throws SQLException {
         return executeQuery(conn -> {
-            String sql = "SELECT id_pelanggan FROM public.pelanggan";
-            int maxNum = 0;
+            String sql = "SELECT COALESCE(MAX(CAST("
+                    + "NULLIF(regexp_replace(SUBSTRING(UPPER(TRIM(id_pelanggan)) FROM 5), '[^0-9]', '', 'g'), '') "
+                    + "AS BIGINT)), 0) AS max_num "
+                    + "FROM public.pelanggan "
+                    + "WHERE UPPER(TRIM(id_pelanggan)) LIKE 'MBR-%'";
+            long maxNum = 0;
             try (Statement stmt = conn.createStatement();
                     ResultSet rs = stmt.executeQuery(sql)) {
-                while (rs.next()) {
-                    String mid = rs.getString("id_pelanggan");
-                    if (mid != null && mid.trim().toUpperCase().startsWith("MBR-")) {
-                        try {
-                            int n = Integer.parseInt(mid.trim().substring(4).replaceAll("[^0-9]", ""));
-                            if (n > maxNum) {
-                                maxNum = n;
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }
+                if (rs.next()) {
+                    maxNum = rs.getLong("max_num");
                 }
             }
-            return String.format("MBR-%04d", maxNum + 1);
+            return String.format("%s%04d", FormatUtil.MEMBER_PREFIX, maxNum + 1);
         });
     }
 
@@ -275,6 +338,48 @@ public class PersonDAO extends BaseDAO {
                 pstmt.setInt(6, p.getAkumulasiPoin());
                 pstmt.setString(7, oldId);
                 pstmt.executeUpdate();
+            }
+        });
+    }
+
+    public void saveAndUpdateMembers(List<Pelanggan> toInsert, List<MemberUpdateEntry> toUpdate) throws SQLException {
+        if ((toInsert == null || toInsert.isEmpty()) && (toUpdate == null || toUpdate.isEmpty())) {
+            return;
+        }
+        executeInTransaction(conn -> {
+            if (toInsert != null && !toInsert.isEmpty()) {
+                String insertSql = "INSERT INTO public.pelanggan (id_pelanggan, nama, password, no_meja, poin, akumulasi_poin) "
+                        + "VALUES (?, ?, ?, ?, ?, ?)";
+                try (PreparedStatement pstmt = conn.prepareStatement(insertSql)) {
+                    for (Pelanggan p : toInsert) {
+                        pstmt.setString(1, p.getIdPelanggan());
+                        pstmt.setString(2, p.getNama());
+                        pstmt.setString(3, p.getPassword());
+                        setNullablePositiveInt(pstmt, 4, p.getNoMeja());
+                        pstmt.setInt(5, p.getPoin());
+                        pstmt.setInt(6, p.getAkumulasiPoin());
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
+                }
+            }
+            if (toUpdate != null && !toUpdate.isEmpty()) {
+                String updateSql = "UPDATE public.pelanggan SET id_pelanggan = ?, nama = ?, password = ?, "
+                        + "no_meja = ?, poin = ?, akumulasi_poin = ? WHERE id_pelanggan = ?";
+                try (PreparedStatement pstmt = conn.prepareStatement(updateSql)) {
+                    for (MemberUpdateEntry entry : toUpdate) {
+                        Pelanggan p = entry.getPelanggan();
+                        pstmt.setString(1, p.getIdPelanggan());
+                        pstmt.setString(2, p.getNama());
+                        pstmt.setString(3, p.getPassword());
+                        setNullablePositiveInt(pstmt, 4, p.getNoMeja());
+                        pstmt.setInt(5, p.getPoin());
+                        pstmt.setInt(6, p.getAkumulasiPoin());
+                        pstmt.setString(7, entry.getOldId());
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
+                }
             }
         });
     }

@@ -11,21 +11,22 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import main.java.database.BackupCategory;
 import main.java.database.MenuDAO;
 import main.java.database.VoucherDAO;
 import main.java.model.Menu;
 import main.java.model.Pelanggan;
 import main.java.model.Voucher;
-import main.java.util.UiHelper;
+import main.java.util.FormatUtil;
+import main.java.util.UiComponentFactory;
 import main.java.util.VoucherBarcodeDialog;
 
-public class KelolaVoucherController extends BaseTableController {
+public class KelolaVoucherController extends EditableTableController<KelolaVoucherController.VoucherRowItem> {
     private static final String[] BADGE_CLASSES = {
             "menu-id-readonly", "badge-success", "badge-danger"
     };
@@ -50,9 +51,8 @@ public class KelolaVoucherController extends BaseTableController {
     private final VoucherDAO voucherDAO = new VoucherDAO();
     private final MenuDAO menuDAO = new MenuDAO();
     private final ObservableList<Menu> menuTersediaList = FXCollections.observableArrayList();
-    private final List<VoucherRowItem> voucherRowItems = new ArrayList<>();
 
-    private static class VoucherRowItem {
+    public static class VoucherRowItem implements TableRowItem {
         String originalKode;
         String originalMenuId;
         boolean currentStatus;
@@ -60,6 +60,11 @@ public class KelolaVoucherController extends BaseTableController {
         GridPane container;
         TextField kodeField;
         ComboBox<Menu> menuBox;
+
+        @Override
+        public GridPane getContainer() {
+            return container;
+        }
     }
 
     @FXML
@@ -75,44 +80,18 @@ public class KelolaVoucherController extends BaseTableController {
     }
 
     @Override
-    public Object findRowItemByGrid(GridPane targetGrid) {
-        return findInListByGrid(voucherRowItems, r -> r.container, targetGrid);
-    }
-
-    @Override
-    public int indexOfRowItem(Object rowItem) {
-        return rowItem instanceof VoucherRowItem ? voucherRowItems.indexOf(rowItem) : -1;
-    }
-
-    @Override
-    public void removeRowItem(Object rowItem) {
-        if (rowItem instanceof VoucherRowItem) {
-            voucherRowItems.remove(rowItem);
-        }
-    }
-
-    @Override
-    public void insertRowItem(int index, Object rowItem) {
-        if (rowItem instanceof VoucherRowItem && !voucherRowItems.contains(rowItem)) {
-            int clamped = Math.min(Math.max(0, index), voucherRowItems.size());
-            voucherRowItems.add(clamped, (VoucherRowItem) rowItem);
-        }
-    }
-
-    @Override
     public PengelolaUndoManager.UndoBinding getUndoBinding() {
         return new PengelolaUndoManager.UndoBinding(
                 pengelolaVoucherPane, voucherHeaderBar, searchVoucherField, voucherListContainer,
-                btnTambahVoucher, btnUpdateVouchers, "VOUCHER");
+                btnTambahVoucher, btnUpdateVouchers, BackupCategory.VOUCHER);
     }
 
     @Override
     public PengelolaUndoManager.DeleteItemInfo buildDeleteItemInfo(GridPane targetGrid) {
-        Object found = findRowItemByGrid(targetGrid);
-        if (!(found instanceof VoucherRowItem)) {
+        VoucherRowItem row = findRowItemByGrid(targetGrid);
+        if (row == null) {
             return null;
         }
-        VoucherRowItem row = (VoucherRowItem) found;
         String kodeVoucher = safeTrim(row.kodeField.getText());
         String primaryKey = (row.originalKode != null && !row.originalKode.trim().isEmpty())
                 ? row.originalKode.trim()
@@ -129,30 +108,11 @@ public class KelolaVoucherController extends BaseTableController {
     }
 
     private void setupPengelolaMenuComboFormat(ComboBox<Menu> combo) {
-        UiHelper.configureDownwardDropdown(combo);
-        combo.setPromptText("-- Pilih Menu Hadiah --");
-        combo.setCellFactory(param -> new ListCell<Menu>() {
-            @Override
-            protected void updateItem(Menu item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                } else {
-                    setText(item.getId() + " - " + item.getNama() + " (" + UiHelper.formatRupiah(item.getHarga()) + ")");
-                }
-            }
-        });
-        combo.setButtonCell(new ListCell<Menu>() {
-            @Override
-            protected void updateItem(Menu item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText("-- Pilih Menu Hadiah --");
-                } else {
-                    setText(item.getId() + " - " + item.getNama());
-                }
-            }
-        });
+        UiComponentFactory.configureComboBoxCells(
+                combo,
+                "-- Pilih Menu Hadiah --",
+                item -> item.getId() + " - " + item.getNama() + " (" + FormatUtil.formatRupiah(item.getHarga()) + ")",
+                item -> item.getId() + " - " + item.getNama());
     }
 
     @FXML
@@ -163,7 +123,7 @@ public class KelolaVoucherController extends BaseTableController {
             return;
         }
         voucherListContainer.getChildren().clear();
-        voucherRowItems.clear();
+        rowItems.clear();
 
         try {
             List<Menu> allMenus = menuDAO.getAllMenu();
@@ -175,7 +135,7 @@ public class KelolaVoucherController extends BaseTableController {
             }
 
             for (Voucher v : voucherDAO.getAllVouchers()) {
-                voucherRowItems.add(createVoucherRow(v));
+                rowItems.add(createVoucherRow(v));
             }
             filterVoucherRows(searchVoucherField != null ? searchVoucherField.getText() : "");
         } catch (SQLException e) {
@@ -190,7 +150,7 @@ public class KelolaVoucherController extends BaseTableController {
         String lowerKeyword = safeLower(keyword);
         voucherListContainer.getChildren().clear();
 
-        for (VoucherRowItem row : voucherRowItems) {
+        for (VoucherRowItem row : rowItems) {
             String kode = safeLower(row.kodeField.getText());
             Menu selectedMenu = row.menuBox.getValue();
             String namaMenu = selectedMenu != null ? safeLower(selectedMenu.getNama()) : "";
@@ -209,7 +169,7 @@ public class KelolaVoucherController extends BaseTableController {
         clearSearchIfPresent(searchVoucherField);
 
         VoucherRowItem newRow = createVoucherRow(null);
-        voucherRowItems.add(0, newRow);
+        rowItems.add(0, newRow);
         voucherListContainer.getChildren().add(0, newRow.container);
 
         voucherScrollPane.setVvalue(0.0);
@@ -245,7 +205,8 @@ public class KelolaVoucherController extends BaseTableController {
         setupPengelolaMenuComboFormat(menuBox);
 
         TextField statusField = createReadOnlyTextField(sudahDipakai ? "Sudah" : "Belum", true);
-        UiHelper.setSingleStyleClass(statusField, sudahDipakai ? "badge-success" : "badge-danger", BADGE_CLASSES);
+        UiComponentFactory.setSingleStyleClass(statusField, sudahDipakai ? "badge-success" : "badge-danger",
+                BADGE_CLASSES);
 
         if (voucher != null) {
             kodeField.setText(voucher.getKodeVoucher());
@@ -285,7 +246,7 @@ public class KelolaVoucherController extends BaseTableController {
             VoucherBarcodeDialog.show(getActiveWindow(), tempVoucher, selectedMenu);
         });
 
-        Button deleteBtn = UiHelper.createTrashButton(() -> handleDeleteVoucherRow(item));
+        Button deleteBtn = UiComponentFactory.createTrashButton(() -> handleDeleteVoucherRow(item));
         centerVertically(kodeField, menuBox, statusField, barcodeBtn, deleteBtn);
 
         grid.add(kodeField, 0, 0);
@@ -310,15 +271,16 @@ public class KelolaVoucherController extends BaseTableController {
                 return;
             }
         }
-        voucherRowItems.remove(item);
+        rowItems.remove(item);
         voucherListContainer.getChildren().remove(item.container);
     }
 
     @FXML
     private void handleUpdateAllVouchers() {
+        markUpdateResult(false);
         setStatusText(statusVoucherLabel, "");
 
-        for (VoucherRowItem row : voucherRowItems) {
+        for (VoucherRowItem row : rowItems) {
             String kode = safeTrim(row.kodeField.getText());
             Menu selectedMenu = row.menuBox.getValue();
             if (selectedMenu == null) {
@@ -329,31 +291,31 @@ public class KelolaVoucherController extends BaseTableController {
             }
         }
 
-        try {
-            int updatedCount = 0;
-            for (VoucherRowItem row : voucherRowItems) {
-                String kode = row.kodeField.getText().trim();
-                Menu selectedMenu = row.menuBox.getValue();
+        List<Voucher> toInsert = new ArrayList<>();
+        List<VoucherDAO.VoucherUpdateEntry> toUpdate = new ArrayList<>();
 
-                if (row.originalKode == null || row.originalKode.isEmpty()) {
-                    voucherDAO.saveVoucher(new Voucher(kode, selectedMenu, false));
-                    row.originalKode = kode;
-                    row.originalMenuId = selectedMenu.getId();
-                    updatedCount++;
-                } else if (row.originalMenuId == null
-                        || !row.originalMenuId.equalsIgnoreCase(selectedMenu.getId())) {
-                    voucherDAO.updateVoucherMenu(row.originalKode, selectedMenu.getId());
-                    row.originalKode = kode;
-                    row.originalMenuId = selectedMenu.getId();
-                    updatedCount++;
-                }
+        for (VoucherRowItem row : rowItems) {
+            String kode = row.kodeField.getText().trim();
+            Menu selectedMenu = row.menuBox.getValue();
+
+            if (row.originalKode == null || row.originalKode.isEmpty()) {
+                toInsert.add(new Voucher(kode, selectedMenu, false));
+            } else if (row.originalMenuId == null
+                    || !row.originalMenuId.equalsIgnoreCase(selectedMenu.getId())) {
+                toUpdate.add(new VoucherDAO.VoucherUpdateEntry(row.originalKode, selectedMenu.getId()));
             }
+        }
 
+        int updatedCount = toInsert.size() + toUpdate.size();
+        try {
             if (updatedCount > 0) {
+                voucherDAO.saveAndUpdateVouchers(toInsert, toUpdate);
+                markUpdateResult(true);
                 refreshData();
                 setStatusText(statusVoucherLabel,
                         "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
             } else {
+                markUpdateResult(true);
                 setStatusText(statusVoucherLabel, "Tidak ada perubahan voucher yang perlu disimpan");
             }
         } catch (SQLException e) {

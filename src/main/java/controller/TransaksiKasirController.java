@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -16,7 +17,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
@@ -40,9 +40,13 @@ import main.java.model.MenuSatuan;
 import main.java.model.Pelanggan;
 import main.java.model.Struk;
 import main.java.model.Voucher;
+import main.java.util.FormatUtil;
+import main.java.util.IconPaths;
+import main.java.util.InputFilterUtil;
+import main.java.util.ModalDialogHelper;
 import main.java.util.ReceiptPrinterService;
 import main.java.util.SessionManager;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 import main.java.util.WebcamScannerService;
 import main.java.view.CustomerDisplayWindow;
 
@@ -109,6 +113,9 @@ public class TransaksiKasirController extends BaseTableController {
     private final List<CartEntry> keranjangEntries = new ArrayList<>();
     private final List<String> voucherDiklaimList = new ArrayList<>();
 
+    // Strong reference agar listener tidak dihapus GC karena disimpan sebagai WeakReference di CustomerDisplayWindow
+    private final Consumer<Boolean> displayStateListener = this::updateCustomerDisplayToggleButton;
+
     private Pelanggan activeMember = null;
 
     private static class CartEntry {
@@ -121,13 +128,13 @@ public class TransaksiKasirController extends BaseTableController {
     @FXML
     public void initialize() {
         strukDAO.ensureSudahDiambilColumn();
-        UiHelper.applyNumericOnlyFilter(noMejaField, 2);
+        InputFilterUtil.applyNumericOnlyFilter(noMejaField, 2);
         setupMemberIdPrefixFormatter();
         setupQtyInputStepper();
         setupMenuComboBox();
 
         if (btnToggleCustomerDisplay != null) {
-            CustomerDisplayWindow.addStateListener(this::updateCustomerDisplayToggleButton);
+            CustomerDisplayWindow.addStateListener(displayStateListener);
         }
 
         ToggleGroup typeGroup = new ToggleGroup();
@@ -208,12 +215,12 @@ public class TransaksiKasirController extends BaseTableController {
             return;
         }
         btnToggleCustomerDisplay.setText(isOpen ? "Layar Pelanggan: ON" : "Layar Pelanggan: OFF");
-        btnToggleCustomerDisplay.setGraphic(UiHelper.createSvgIcon(
-                isOpen ? UiHelper.MONITOR_ICON_PATH : UiHelper.MONITOR_OFF_ICON_PATH,
+        btnToggleCustomerDisplay.setGraphic(UiComponentFactory.createSvgIcon(
+                isOpen ? IconPaths.MONITOR_ICON_PATH : IconPaths.MONITOR_OFF_ICON_PATH,
                 0.65,
                 "display-toggle-icon"));
         btnToggleCustomerDisplay.setGraphicTextGap(6.0);
-        UiHelper.setSingleStyleClass(
+        UiComponentFactory.setSingleStyleClass(
                 btnToggleCustomerDisplay,
                 isOpen ? "btn-display-on" : "btn-display-off",
                 DISPLAY_TOGGLE_CLASSES);
@@ -266,7 +273,7 @@ public class TransaksiKasirController extends BaseTableController {
         if (idMemberField == null) {
             return;
         }
-        UiHelper.applyMemberIdPrefixFilter(idMemberField,
+        InputFilterUtil.applyMemberIdPrefixFilter(idMemberField,
                 () -> isMemberCheckBox != null && isMemberCheckBox.isSelected());
         idMemberField.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER) {
@@ -280,9 +287,9 @@ public class TransaksiKasirController extends BaseTableController {
         jumlahField.setPrefWidth(55.0);
         jumlahField.setAlignment(Pos.CENTER);
         jumlahField.getStyleClass().add("menu-input");
-        UiHelper.applyNumericOnlyFilter(jumlahField, 3);
+        InputFilterUtil.applyNumericOnlyFilter(jumlahField, 3);
 
-        HBox stepper = UiHelper.createNumberStepper(jumlahField, 1, 1, false);
+        HBox stepper = UiComponentFactory.createNumberStepper(jumlahField, 1, 1, false);
         if (qtyStepperContainer != null) {
             qtyStepperContainer.getChildren().setAll(stepper.getChildren());
         }
@@ -300,36 +307,18 @@ public class TransaksiKasirController extends BaseTableController {
     }
 
     private void setupMenuComboBox() {
-        if (menuComboBox == null) {
-            return;
-        }
-        UiHelper.configureDownwardDropdown(menuComboBox);
-        menuComboBox.setCellFactory(param -> new ListCell<Menu>() {
-            @Override
-            protected void updateItem(Menu item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                } else {
-                    setText(item.getId() + " - " + item.getNama() + " (" + UiHelper.formatRupiah(item.getHarga()) + ")");
-                }
-            }
-        });
-        applyMenuComboButtonCell();
+        UiComponentFactory.configureComboBoxCells(
+                menuComboBox,
+                "-- Pilih Menu Restoran --",
+                item -> item.getId() + " - " + item.getNama() + " (" + FormatUtil.formatRupiah(item.getHarga()) + ")",
+                item -> item.getNama() + " — " + FormatUtil.formatRupiah(item.getHarga()));
     }
 
     private void applyMenuComboButtonCell() {
-        menuComboBox.setButtonCell(new ListCell<Menu>() {
-            @Override
-            protected void updateItem(Menu item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText("-- Pilih Menu Restoran --");
-                } else {
-                    setText(item.getNama() + " — " + UiHelper.formatRupiah(item.getHarga()));
-                }
-            }
-        });
+        UiComponentFactory.applyComboButtonCell(
+                menuComboBox,
+                "-- Pilih Menu Restoran --",
+                item -> item.getNama() + " — " + FormatUtil.formatRupiah(item.getHarga()));
     }
 
     private void filterMenuCombo(String keyword) {
@@ -382,9 +371,9 @@ public class TransaksiKasirController extends BaseTableController {
         namaPelangganField.setEditable(!isMember);
 
         if (isMember) {
-            idMemberField.setText(UiHelper.MEMBER_PREFIX);
+            idMemberField.setText(FormatUtil.MEMBER_PREFIX);
             namaPelangganField.clear();
-            UiHelper.setSingleStyleClass(lblInfoMember, "badge-info", MEMBER_INFO_CLASSES);
+            UiComponentFactory.setSingleStyleClass(lblInfoMember, "badge-info", MEMBER_INFO_CLASSES);
             lblInfoMember.setText("Ketik 4 digit ID Member lalu tekan Enter atau klik Cari");
             Platform.runLater(() -> {
                 idMemberField.requestFocus();
@@ -394,7 +383,7 @@ public class TransaksiKasirController extends BaseTableController {
             activeMember = null;
             idMemberField.clear();
             namaPelangganField.clear();
-            UiHelper.setSingleStyleClass(lblInfoMember, "badge-neutral", MEMBER_INFO_CLASSES);
+            UiComponentFactory.setSingleStyleClass(lblInfoMember, "badge-neutral", MEMBER_INFO_CLASSES);
             lblInfoMember.setText("Status: Pelanggan Umum (Non-Member)");
         }
     }
@@ -412,13 +401,13 @@ public class TransaksiKasirController extends BaseTableController {
             if (p != null) {
                 activeMember = p;
                 namaPelangganField.setText(p.getNama());
-                UiHelper.setSingleStyleClass(lblInfoMember, "badge-success", MEMBER_INFO_CLASSES);
+                UiComponentFactory.setSingleStyleClass(lblInfoMember, "badge-success", MEMBER_INFO_CLASSES);
                 lblInfoMember.setText("✔ Member Ditemukan: " + p.getNama() + " | Poin Aktif: "
-                        + UiHelper.formatNumber(p.getPoin()) + " Poin");
+                        + FormatUtil.formatNumber(p.getPoin()) + " Poin");
             } else {
                 activeMember = null;
                 namaPelangganField.clear();
-                UiHelper.setSingleStyleClass(lblInfoMember, "badge-danger", MEMBER_INFO_CLASSES);
+                UiComponentFactory.setSingleStyleClass(lblInfoMember, "badge-danger", MEMBER_INFO_CLASSES);
                 lblInfoMember.setText("✖ Member dengan ID " + idCari + " tidak ditemukan!");
             }
         } catch (SQLException e) {
@@ -533,6 +522,10 @@ public class TransaksiKasirController extends BaseTableController {
             }
         }
 
+        updateCartSummaryAndDisplay();
+    }
+
+    private void updateCartSummaryAndDisplay() {
         int totalItems = 0;
         double totalHarga = 0;
         for (CartEntry entry : keranjangEntries) {
@@ -546,7 +539,7 @@ public class TransaksiKasirController extends BaseTableController {
             lblJumlahItemKeranjang.setText(totalItems + " Item");
         }
         if (lblTotalHarga != null) {
-            lblTotalHarga.setText(UiHelper.formatRupiah(totalHarga));
+            lblTotalHarga.setText(FormatUtil.formatRupiah(totalHarga));
         }
 
         if (SessionManager.isKasir() && transaksiPane != null && transaksiPane.getScene() != null) {
@@ -568,13 +561,20 @@ public class TransaksiKasirController extends BaseTableController {
         TextField namaField = createReadOnlyTextField(displayNama, false);
 
         double hargaSatuan = entry.isVoucher ? 0 : entry.menu.getHarga();
-        TextField hargaField = createReadOnlyTextField(UiHelper.formatRupiah(hargaSatuan), true);
+        TextField hargaField = createReadOnlyTextField(FormatUtil.formatRupiah(hargaSatuan), true);
 
         HBox qtyBox = new HBox(4.0);
         qtyBox.setAlignment(Pos.CENTER);
 
         TextField qtyField = createReadOnlyTextField(String.valueOf(entry.qty), true);
         qtyField.setPrefWidth(44.0);
+
+        double subtotal = hargaSatuan * entry.qty;
+        TextField subtotalField = createReadOnlyTextField(
+                entry.isVoucher ? "GRATIS" : FormatUtil.formatRupiah(subtotal), true);
+        if (entry.isVoucher) {
+            UiComponentFactory.setSingleStyleClass(subtotalField, "badge-success", STATUS_BADGE_CLASSES);
+        }
 
         if (entry.isVoucher) {
             qtyBox.getChildren().add(qtyField);
@@ -587,24 +587,21 @@ public class TransaksiKasirController extends BaseTableController {
             minusBtn.setOnAction(e -> {
                 if (entry.qty > 1) {
                     entry.qty--;
-                    renderKeranjangRows();
+                    qtyField.setText(String.valueOf(entry.qty));
+                    subtotalField.setText(FormatUtil.formatRupiah(hargaSatuan * entry.qty));
+                    updateCartSummaryAndDisplay();
                 }
             });
             plusBtn.setOnAction(e -> {
                 entry.qty++;
-                renderKeranjangRows();
+                qtyField.setText(String.valueOf(entry.qty));
+                subtotalField.setText(FormatUtil.formatRupiah(hargaSatuan * entry.qty));
+                updateCartSummaryAndDisplay();
             });
             qtyBox.getChildren().addAll(minusBtn, qtyField, plusBtn);
         }
 
-        double subtotal = hargaSatuan * entry.qty;
-        TextField subtotalField = createReadOnlyTextField(
-                entry.isVoucher ? "GRATIS" : UiHelper.formatRupiah(subtotal), true);
-        if (entry.isVoucher) {
-            UiHelper.setSingleStyleClass(subtotalField, "badge-success", STATUS_BADGE_CLASSES);
-        }
-
-        Button deleteBtn = UiHelper.createTrashButton(() -> {
+        Button deleteBtn = UiComponentFactory.createTrashButton(() -> {
             if (entry.isVoucher && entry.kodeVoucher != null) {
                 voucherDiklaimList.remove(entry.kodeVoucher);
             }
@@ -658,7 +655,7 @@ public class TransaksiKasirController extends BaseTableController {
             kodeVoucherField.clear();
         }
         if (lblInfoMember != null) {
-            UiHelper.setSingleStyleClass(lblInfoMember, "badge-neutral", MEMBER_INFO_CLASSES);
+            UiComponentFactory.setSingleStyleClass(lblInfoMember, "badge-neutral", MEMBER_INFO_CLASSES);
             lblInfoMember.setText("Status: Pelanggan Umum (Non-Member)");
         }
     }
@@ -720,13 +717,12 @@ public class TransaksiKasirController extends BaseTableController {
         }
 
         Kasir kasir = SessionManager.getActiveKasir() != null ? SessionManager.getActiveKasir() : new Kasir("kasir");
-        ArrayList<ItemPesanan> listPesanan = new ArrayList<>();
+        List<ItemPesanan> listPesanan = new ArrayList<>();
         for (CartEntry entry : keranjangEntries) {
             listPesanan.add(buildItemPesanan(entry));
         }
 
-        int poinSebelum = pelangganTransaksi.getPoin();
-        int akumulasiSebelum = pelangganTransaksi.getAkumulasiPoin();
+        // Konstruktor Struk bebas side effect: tidak mengubah poin pelanggan sebelum transaksi di-commit
         Struk strukBaru = new Struk(kasir, pelangganTransaksi, listPesanan);
 
         if (strukBaru.getTotalHarga() > 0) {
@@ -737,8 +733,6 @@ public class TransaksiKasirController extends BaseTableController {
 
             boolean pembayaranDiterima = tampilkanPopupKonfirmasiQris(strukBaru);
             if (!pembayaranDiterima) {
-                pelangganTransaksi.setPoin(poinSebelum);
-                pelangganTransaksi.setAkumulasiPoin(akumulasiSebelum);
                 CustomerDisplayWindow.cancelQrisPayment();
                 return;
             }
@@ -757,8 +751,6 @@ public class TransaksiKasirController extends BaseTableController {
             List<String> stylesheets = activeScene != null ? activeScene.getStylesheets() : null;
             ReceiptPrinterService.showPrintReceiptPopup(getActiveWindow(), stylesheets, strukBaru);
         } catch (SQLException e) {
-            pelangganTransaksi.setPoin(poinSebelum);
-            pelangganTransaksi.setAkumulasiPoin(akumulasiSebelum);
             CustomerDisplayWindow.cancelQrisPayment();
             showAlert("Transaksi Gagal", e.getMessage());
         }
@@ -766,10 +758,10 @@ public class TransaksiKasirController extends BaseTableController {
 
     private boolean tampilkanPopupKonfirmasiQris(Struk struk) {
         AtomicBoolean diterima = new AtomicBoolean(false);
-        Stage dialog = UiHelper.createTransparentModalStage(getActiveWindow(), "Konfirmasi Pembayaran QRIS");
+        Stage dialog = ModalDialogHelper.createTransparentModalStage(getActiveWindow(), "Konfirmasi Pembayaran QRIS");
 
         SVGPath qrSvg = new SVGPath();
-        qrSvg.setContent(UiHelper.QR_ICON_PATH);
+        qrSvg.setContent(IconPaths.QR_ICON_PATH);
         qrSvg.setFill(Color.web("#3F8C35"));
         qrSvg.setScaleX(1.25);
         qrSvg.setScaleY(1.25);
@@ -790,7 +782,7 @@ public class TransaksiKasirController extends BaseTableController {
         subLbl.setAlignment(Pos.CENTER);
         subLbl.getStyleClass().add("dialog-subtitle");
 
-        Label totalLbl = new Label(UiHelper.formatRupiah(struk.getTotalHarga()));
+        Label totalLbl = new Label(FormatUtil.formatRupiah(struk.getTotalHarga()));
         totalLbl.getStyleClass().add("total-price-label");
 
         Label infoLbl = new Label(struk.getFormattedPelanggan() + "\nNo. Transaksi: " + struk.getIdTransaksi());
@@ -815,7 +807,7 @@ public class TransaksiKasirController extends BaseTableController {
         });
 
         Button btnKonfirmasi = new Button("Pembayaran Diterima");
-        btnKonfirmasi.setGraphic(UiHelper.createSvgIcon(UiHelper.CHECK_ICON_PATH, 0.68, "btn-icon-light"));
+        btnKonfirmasi.setGraphic(UiComponentFactory.createSvgIcon(IconPaths.CHECK_ICON_PATH, 0.68, "btn-icon-light"));
         btnKonfirmasi.setGraphicTextGap(6.0);
         btnKonfirmasi.getStyleClass().add("btn-success");
         btnKonfirmasi.setPrefHeight(38.0);
@@ -838,7 +830,7 @@ public class TransaksiKasirController extends BaseTableController {
 
         Scene activeScene = getActiveScene();
         List<String> stylesheets = activeScene != null ? activeScene.getStylesheets() : null;
-        dialog.setScene(UiHelper.createTransparentDialogScene(card, dialog, stylesheets, () -> {
+        dialog.setScene(ModalDialogHelper.createTransparentDialogScene(card, dialog, stylesheets, () -> {
             diterima.set(false);
             dialog.close();
         }, null));

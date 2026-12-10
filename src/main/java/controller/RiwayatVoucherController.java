@@ -15,8 +15,9 @@ import main.java.database.VoucherDAO;
 import main.java.model.Menu;
 import main.java.model.Pelanggan;
 import main.java.model.Voucher;
+import main.java.util.FormatUtil;
 import main.java.util.SessionManager;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 import main.java.util.VoucherBarcodeDialog;
 
 public class RiwayatVoucherController extends BaseTableController {
@@ -66,11 +67,10 @@ public class RiwayatVoucherController extends BaseTableController {
         }
 
         try {
-            String myId = safeTrim(active.getIdPelanggan()).toUpperCase();
-            for (Voucher v : voucherDAO.getAllVouchers()) {
-                String kode = safeTrim(v.getKodeVoucher()).toUpperCase();
-                String ownerId = safeTrim(v.getIdPelanggan()).toUpperCase();
-                if (!kode.isEmpty() && myId.equals(ownerId)) {
+            String myId = safeTrim(active.getIdPelanggan());
+            for (Voucher v : voucherDAO.getVouchersByMember(myId)) {
+                String kode = safeTrim(v.getKodeVoucher());
+                if (!kode.isEmpty()) {
                     historyRowItems.add(createMemberHistoryRow(v));
                 }
             }
@@ -120,10 +120,10 @@ public class RiwayatVoucherController extends BaseTableController {
 
         TextField kodeField = createReadOnlyTextField(kode, false);
         TextField menuField = createReadOnlyTextField(namaMenu, false);
-        TextField poinField = createReadOnlyTextField(UiHelper.formatNumber(nilaiPoin) + " Poin", true);
+        TextField poinField = createReadOnlyTextField(FormatUtil.formatNumber(nilaiPoin) + " Poin", true);
 
         TextField statusField = createReadOnlyTextField(isUsed ? "Sudah Dipakai" : "Belum Dipakai", true);
-        UiHelper.setSingleStyleClass(statusField, isUsed ? "badge-danger" : "badge-success", BADGE_CLASSES);
+        UiComponentFactory.setSingleStyleClass(statusField, isUsed ? "badge-danger" : "badge-success", BADGE_CLASSES);
 
         Button barcodeBtn = new Button("Lihat Barcode");
         barcodeBtn.getStyleClass().add("add-paket-item-btn");

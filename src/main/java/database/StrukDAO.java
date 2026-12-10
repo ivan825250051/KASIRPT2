@@ -6,29 +6,33 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import main.java.model.ItemPesanan;
 import main.java.model.Kasir;
 import main.java.model.Menu;
 import main.java.model.MenuSatuan;
 import main.java.model.Pelanggan;
 import main.java.model.Struk;
+import main.java.util.FormatUtil;
 
 public class StrukDAO extends BaseDAO {
-    private static final DateTimeFormatter WAKTU_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    private static boolean sudahDiambilColumnChecked = false;
+    private static final AtomicBoolean SUDAH_DIAMBIL_COLUMN_CHECKED = new AtomicBoolean(false);
+
+    private static final String BASE_STRUK_SELECT = "SELECT id_transaksi, waktu, username_kasir, id_pelanggan, "
+            + "nama_pelanggan, no_meja, is_member, total_harga, poin_didapat, "
+            + "COALESCE(sudah_diambil, false) AS sudah_diambil "
+            + "FROM public.struk ";
 
     public void ensureSudahDiambilColumn() {
-        if (sudahDiambilColumnChecked) {
+        if (!SUDAH_DIAMBIL_COLUMN_CHECKED.compareAndSet(false, true)) {
             return;
         }
-        sudahDiambilColumnChecked = true;
         Thread t = new Thread(() -> {
             try {
                 executeUpdate(conn -> {
@@ -38,16 +42,16 @@ public class StrukDAO extends BaseDAO {
                 });
             } catch (Exception ignored) {
             }
-        });
+        }, "RockPizza-EnsureStrukColumn");
         t.setDaemon(true);
         t.start();
     }
 
-    public void simpanStruk(Struk struk) throws SQLException {
-        simpanStruk(struk, null);
-    }
-
     public void simpanStruk(Struk struk, List<String> kodeVouchers) throws SQLException {
+        boolean isMember = struk.isPelangganMember();
+        int newPoin = isMember ? struk.getPelanggan().getPoin() + struk.getPoinDidapat() : 0;
+        int newAkumulasi = isMember ? struk.getPelanggan().getAkumulasiPoin() + struk.getPoinDidapat() : 0;
+
         executeInTransaction(conn -> {
             if (kodeVouchers != null && !kodeVouchers.isEmpty()) {
                 Set<String> uniqueVouchers = new LinkedHashSet<>();
@@ -67,8 +71,6 @@ public class StrukDAO extends BaseDAO {
                     }
                 }
             }
-
-            boolean isMember = struk.isPelangganMember();
 
             String sqlStruk = "INSERT INTO public.struk (id_transaksi, waktu, username_kasir, id_pelanggan, "
                     + "nama_pelanggan, no_meja, is_member, total_harga, poin_didapat) "
@@ -104,49 +106,73 @@ public class StrukDAO extends BaseDAO {
                 String sqlUpdateMember = "UPDATE public.pelanggan SET no_meja = ?, poin = ?, akumulasi_poin = ? WHERE id_pelanggan = ?";
                 try (PreparedStatement pstmtMember = conn.prepareStatement(sqlUpdateMember)) {
                     setNullablePositiveInt(pstmtMember, 1, struk.getPelanggan().getNoMeja());
-                    pstmtMember.setInt(2, struk.getPelanggan().getPoin());
-                    pstmtMember.setInt(3, struk.getPelanggan().getAkumulasiPoin());
+                    pstmtMember.setInt(2, newPoin);
+                    pstmtMember.setInt(3, newAkumulasi);
                     pstmtMember.setString(4, struk.getPelanggan().getIdPelanggan());
                     pstmtMember.executeUpdate();
                 }
             }
         });
+
+        // Terapkan poin ke objek Pelanggan di memori hanya setelah commit DB berhasil
+        struk.terapkanPoinKePelanggan();
     }
 
     public List<Struk> getAllStruk() throws SQLException {
         return executeQuery(conn -> {
-            Map<String, ArrayList<ItemPesanan>> itemsByTransaksi = loadAllItemsGrouped(conn);
+            Map<String, List<ItemPesanan>> itemsByTransaksi = loadItemsGrouped(conn, null, null);
             List<Struk> listStruk = new ArrayList<>();
-
-            String sql = "SELECT id_transaksi, waktu, username_kasir, id_pelanggan, nama_pelanggan, "
-                    + "no_meja, is_member, total_harga, poin_didapat, COALESCE(sudah_diambil, false) AS sudah_diambil "
-                    + "FROM public.struk ORDER BY waktu DESC";
-
+            String sql = BASE_STRUK_SELECT + "ORDER BY waktu DESC";
             try (Statement stmt = conn.createStatement();
                     ResultSet rs = stmt.executeQuery(sql)) {
                 while (rs.next()) {
-                    String idTrx = rs.getString("id_transaksi");
-                    Timestamp ts = rs.getTimestamp("waktu");
-                    String waktuStr = ts != null ? ts.toLocalDateTime().format(WAKTU_FORMATTER) : "-";
-                    Kasir kasir = new Kasir(rs.getString("username_kasir"));
+                    listStruk.add(mapStruk(rs, itemsByTransaksi));
+                }
+            }
+            return listStruk;
+        });
+    }
 
-                    String idPelDb = rs.getString("id_pelanggan");
-                    String idPelValid = (idPelDb != null && !idPelDb.trim().isEmpty() && !"-".equals(idPelDb.trim()))
-                            ? idPelDb.trim()
-                            : "-";
-                    Pelanggan pelanggan = new Pelanggan(
-                            idPelValid,
-                            rs.getString("nama_pelanggan"),
-                            rs.getInt("no_meja"),
-                            0,
-                            0);
+    public List<Struk> getStrukByMember(String idPelanggan) throws SQLException {
+        if (idPelanggan == null || idPelanggan.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        String cleanId = idPelanggan.trim();
+        return executeQuery(conn -> {
+            String whereClause = "WHERE UPPER(TRIM(COALESCE(s.id_pelanggan, ''))) = UPPER(?) ";
+            Map<String, List<ItemPesanan>> itemsByTransaksi = loadItemsGrouped(conn, whereClause, cleanId);
+            List<Struk> listStruk = new ArrayList<>();
+            String sql = BASE_STRUK_SELECT
+                    + "WHERE UPPER(TRIM(COALESCE(id_pelanggan, ''))) = UPPER(?) ORDER BY waktu DESC";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, cleanId);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        listStruk.add(mapStruk(rs, itemsByTransaksi));
+                    }
+                }
+            }
+            return listStruk;
+        });
+    }
 
-                    double total = rs.getDouble("total_harga");
-                    int poin = rs.getInt("poin_didapat");
-                    boolean sudahDiambil = rs.getBoolean("sudah_diambil");
-
-                    ArrayList<ItemPesanan> items = itemsByTransaksi.getOrDefault(idTrx, new ArrayList<>());
-                    listStruk.add(new Struk(idTrx, waktuStr, kasir, pelanggan, items, total, poin, sudahDiambil));
+    public List<Struk> getStrukByKasir(String usernameKasir) throws SQLException {
+        if (usernameKasir == null || usernameKasir.trim().isEmpty()) {
+            return getAllStruk();
+        }
+        String cleanUser = usernameKasir.trim();
+        return executeQuery(conn -> {
+            String whereClause = "WHERE LOWER(TRIM(COALESCE(s.username_kasir, ''))) = LOWER(?) ";
+            Map<String, List<ItemPesanan>> itemsByTransaksi = loadItemsGrouped(conn, whereClause, cleanUser);
+            List<Struk> listStruk = new ArrayList<>();
+            String sql = BASE_STRUK_SELECT
+                    + "WHERE LOWER(TRIM(COALESCE(username_kasir, ''))) = LOWER(?) ORDER BY waktu DESC";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, cleanUser);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        listStruk.add(mapStruk(rs, itemsByTransaksi));
+                    }
                 }
             }
             return listStruk;
@@ -179,24 +205,63 @@ public class StrukDAO extends BaseDAO {
         });
     }
 
-    private Map<String, ArrayList<ItemPesanan>> loadAllItemsGrouped(Connection conn) throws SQLException {
-        Map<String, ArrayList<ItemPesanan>> grouped = new HashMap<>();
-        String sql = "SELECT id_transaksi, id_menu, nama_menu, harga_satuan, jumlah "
-                + "FROM public.item_pesanan ORDER BY id_item ASC";
+    private Struk mapStruk(ResultSet rs, Map<String, List<ItemPesanan>> itemsByTransaksi) throws SQLException {
+        String idTrx = rs.getString("id_transaksi");
+        Timestamp ts = rs.getTimestamp("waktu");
+        String waktuStr = ts != null ? ts.toLocalDateTime().format(FormatUtil.WAKTU_FORMATTER) : "-";
+        Kasir kasir = new Kasir(rs.getString("username_kasir"));
 
-        try (Statement stmt = conn.createStatement();
-                ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                String idTrx = rs.getString("id_transaksi");
-                Menu m = new MenuSatuan(
-                        rs.getString("id_menu"),
-                        rs.getString("nama_menu"),
-                        (float) rs.getDouble("harga_satuan"),
-                        "",
-                        "",
-                        true);
-                grouped.computeIfAbsent(idTrx, k -> new ArrayList<>())
-                        .add(new ItemPesanan(m, rs.getInt("jumlah")));
+        String idPelDb = rs.getString("id_pelanggan");
+        String idPelValid = (idPelDb != null && !idPelDb.trim().isEmpty() && !"-".equals(idPelDb.trim()))
+                ? idPelDb.trim()
+                : "-";
+        Pelanggan pelanggan = new Pelanggan(
+                idPelValid,
+                rs.getString("nama_pelanggan"),
+                rs.getInt("no_meja"),
+                0,
+                0);
+
+        double total = rs.getDouble("total_harga");
+        int poin = rs.getInt("poin_didapat");
+        boolean sudahDiambil = rs.getBoolean("sudah_diambil");
+
+        List<ItemPesanan> items = itemsByTransaksi.getOrDefault(idTrx, new ArrayList<>());
+        return new Struk(idTrx, waktuStr, kasir, pelanggan, items, total, poin, sudahDiambil);
+    }
+
+    private Map<String, List<ItemPesanan>> loadItemsGrouped(Connection conn, String whereClause, String filterParam)
+            throws SQLException {
+        Map<String, List<ItemPesanan>> grouped = new HashMap<>();
+        String sql;
+        if (whereClause != null && filterParam != null) {
+            sql = "SELECT i.id_transaksi, i.id_menu, i.nama_menu, i.harga_satuan, i.jumlah "
+                    + "FROM public.item_pesanan i "
+                    + "JOIN public.struk s ON i.id_transaksi = s.id_transaksi "
+                    + whereClause
+                    + "ORDER BY i.id_item ASC";
+        } else {
+            sql = "SELECT id_transaksi, id_menu, nama_menu, harga_satuan, jumlah "
+                    + "FROM public.item_pesanan ORDER BY id_item ASC";
+        }
+
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            if (whereClause != null && filterParam != null) {
+                pstmt.setString(1, filterParam);
+            }
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    String idTrx = rs.getString("id_transaksi");
+                    Menu m = new MenuSatuan(
+                            rs.getString("id_menu"),
+                            rs.getString("nama_menu"),
+                            (float) rs.getDouble("harga_satuan"),
+                            "",
+                            "",
+                            true);
+                    grouped.computeIfAbsent(idTrx, k -> new ArrayList<>())
+                            .add(new ItemPesanan(m, rs.getInt("jumlah")));
+                }
             }
         }
         return grouped;

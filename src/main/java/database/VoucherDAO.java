@@ -5,24 +5,47 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import main.java.model.Menu;
-import main.java.model.MenuPaket;
-import main.java.model.MenuSatuan;
 import main.java.model.Pelanggan;
 import main.java.model.Voucher;
 
 public class VoucherDAO extends BaseDAO {
-    private static boolean ownerColumnChecked = false;
-    private final MenuDAO menuDAO = new MenuDAO();
+    private static final AtomicBoolean OWNER_COLUMN_CHECKED = new AtomicBoolean(false);
+
+    private static final String BASE_VOUCHER_SELECT = "SELECT v.kode_voucher, v.is_used, v.id_pelanggan, "
+            + "m.id, m.nama AS menu_nama, m.harga, m.deskripsi, m.status_tersedia, "
+            + "ms.kategori, mp.daftar_menu, "
+            + "p.nama, p.password, p.no_meja, p.poin, p.akumulasi_poin "
+            + "FROM public.voucher v "
+            + "JOIN public.menu m ON UPPER(v.id_menu) = UPPER(m.id) "
+            + "LEFT JOIN public.menu_satuan ms ON m.id = ms.id_menu "
+            + "LEFT JOIN public.menu_paket mp ON m.id = mp.id_menu "
+            + "LEFT JOIN public.pelanggan p ON UPPER(v.id_pelanggan) = UPPER(p.id_pelanggan) ";
+
+    public static final class VoucherUpdateEntry {
+        private final String kodeVoucher;
+        private final String newIdMenu;
+
+        public VoucherUpdateEntry(String kodeVoucher, String newIdMenu) {
+            this.kodeVoucher = kodeVoucher;
+            this.newIdMenu = newIdMenu;
+        }
+
+        public String getKodeVoucher() {
+            return kodeVoucher;
+        }
+
+        public String getNewIdMenu() {
+            return newIdMenu;
+        }
+    }
 
     public void ensureOwnerColumn() {
-        if (ownerColumnChecked) {
+        if (!OWNER_COLUMN_CHECKED.compareAndSet(false, true)) {
             return;
         }
-        ownerColumnChecked = true;
         try {
             executeUpdate(conn -> {
                 try (Statement stmt = conn.createStatement()) {
@@ -34,29 +57,33 @@ public class VoucherDAO extends BaseDAO {
     }
 
     public List<Voucher> getAllVouchers() throws SQLException {
-        Map<String, Menu> menuMap = new HashMap<>();
-        for (Menu m : menuDAO.getAllMenu()) {
-            menuMap.put(m.getId().toUpperCase(), m);
-        }
-
         return executeQuery(conn -> {
             List<Voucher> list = new ArrayList<>();
-            String sql = "SELECT v.kode_voucher, v.id_menu, v.is_used, v.id_pelanggan, "
-                    + "p.nama, p.password, p.no_meja, p.poin, p.akumulasi_poin "
-                    + "FROM public.voucher v "
-                    + "LEFT JOIN public.pelanggan p ON UPPER(v.id_pelanggan) = UPPER(p.id_pelanggan) "
-                    + "ORDER BY v.kode_voucher ASC";
-
+            String sql = BASE_VOUCHER_SELECT + "ORDER BY v.kode_voucher ASC";
             try (Statement stmt = conn.createStatement();
                     ResultSet rs = stmt.executeQuery(sql)) {
                 while (rs.next()) {
-                    String kode = rs.getString("kode_voucher");
-                    String idMenu = rs.getString("id_menu");
-                    boolean isUsed = rs.getBoolean("is_used");
-                    Pelanggan pemilik = mapPemilik(rs);
-                    Menu m = idMenu != null ? menuMap.get(idMenu.toUpperCase()) : null;
-                    if (m != null) {
-                        list.add(new Voucher(kode, m, isUsed, pemilik));
+                    list.add(mapVoucher(rs));
+                }
+            }
+            return list;
+        });
+    }
+
+    public List<Voucher> getVouchersByMember(String idPelanggan) throws SQLException {
+        if (idPelanggan == null || idPelanggan.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        return executeQuery(conn -> {
+            List<Voucher> list = new ArrayList<>();
+            String sql = BASE_VOUCHER_SELECT
+                    + "WHERE UPPER(TRIM(COALESCE(v.id_pelanggan, ''))) = UPPER(?) "
+                    + "ORDER BY v.kode_voucher ASC";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, idPelanggan.trim());
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        list.add(mapVoucher(rs));
                     }
                 }
             }
@@ -66,38 +93,13 @@ public class VoucherDAO extends BaseDAO {
 
     public Voucher findAvailableByKode(String kodeVoucher) throws SQLException {
         return executeQuery(conn -> {
-            String sql = "SELECT v.kode_voucher, v.is_used, v.id_pelanggan, "
-                    + "m.id, m.nama AS menu_nama, m.harga, m.deskripsi, m.status_tersedia, "
-                    + "ms.kategori, mp.daftar_menu, "
-                    + "p.nama, p.password, p.no_meja, p.poin, p.akumulasi_poin "
-                    + "FROM public.voucher v "
-                    + "JOIN public.menu m ON UPPER(v.id_menu) = UPPER(m.id) "
-                    + "LEFT JOIN public.menu_satuan ms ON m.id = ms.id_menu "
-                    + "LEFT JOIN public.menu_paket mp ON m.id = mp.id_menu "
-                    + "LEFT JOIN public.pelanggan p ON UPPER(v.id_pelanggan) = UPPER(p.id_pelanggan) "
-                    + "WHERE UPPER(v.kode_voucher) = UPPER(?) AND v.is_used = false";
-
+            String sql = BASE_VOUCHER_SELECT
+                    + "WHERE UPPER(v.kode_voucher) = UPPER(?) AND COALESCE(v.is_used, false) = false";
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, kodeVoucher.trim());
                 try (ResultSet rs = pstmt.executeQuery()) {
                     if (rs.next()) {
-                        String idMenu = rs.getString("id");
-                        String namaMenu = rs.getString("menu_nama");
-                        float harga = rs.getFloat("harga");
-                        String deskripsi = rs.getString("deskripsi");
-                        boolean status = rs.getBoolean("status_tersedia");
-                        String kategori = rs.getString("kategori");
-                        String daftarMenu = rs.getString("daftar_menu");
-
-                        Menu menu = (idMenu.toUpperCase().startsWith("P") || daftarMenu != null)
-                                ? new MenuPaket(idMenu, namaMenu, harga, deskripsi, daftarMenu != null ? daftarMenu : "", status)
-                                : new MenuSatuan(idMenu, namaMenu, harga, deskripsi, kategori != null ? kategori : "", status);
-
-                        return new Voucher(
-                                rs.getString("kode_voucher"),
-                                menu,
-                                rs.getBoolean("is_used"),
-                                mapPemilik(rs));
+                        return mapVoucher(rs);
                     }
                 }
             }
@@ -125,6 +127,38 @@ public class VoucherDAO extends BaseDAO {
                 pstmt.setString(1, newIdMenu);
                 pstmt.setString(2, kodeVoucher);
                 pstmt.executeUpdate();
+            }
+        });
+    }
+
+    public void saveAndUpdateVouchers(List<Voucher> toInsert, List<VoucherUpdateEntry> toUpdate) throws SQLException {
+        if ((toInsert == null || toInsert.isEmpty()) && (toUpdate == null || toUpdate.isEmpty())) {
+            return;
+        }
+        executeInTransaction(conn -> {
+            if (toInsert != null && !toInsert.isEmpty()) {
+                String insertSql = "INSERT INTO public.voucher (kode_voucher, id_menu, is_used, id_pelanggan) VALUES (?, ?, ?, ?)";
+                try (PreparedStatement pstmt = conn.prepareStatement(insertSql)) {
+                    for (Voucher v : toInsert) {
+                        pstmt.setString(1, v.getKodeVoucher());
+                        pstmt.setString(2, v.getMenu().getId());
+                        pstmt.setBoolean(3, v.getIsUsed());
+                        setNullableString(pstmt, 4, v.getIdPelanggan());
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
+                }
+            }
+            if (toUpdate != null && !toUpdate.isEmpty()) {
+                String updateSql = "UPDATE public.voucher SET id_menu = ? WHERE kode_voucher = ?";
+                try (PreparedStatement pstmt = conn.prepareStatement(updateSql)) {
+                    for (VoucherUpdateEntry entry : toUpdate) {
+                        pstmt.setString(1, entry.getNewIdMenu());
+                        pstmt.setString(2, entry.getKodeVoucher());
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
+                }
             }
         });
     }
@@ -163,19 +197,6 @@ public class VoucherDAO extends BaseDAO {
         }
     }
 
-    public void tandaiVoucherTerpakai(String kodeVoucher) throws SQLException {
-        executeUpdate(conn -> {
-            String sql = "UPDATE public.voucher SET is_used = true "
-                    + "WHERE UPPER(kode_voucher) = UPPER(?) AND COALESCE(is_used, false) = false";
-            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                pstmt.setString(1, kodeVoucher.trim());
-                if (pstmt.executeUpdate() == 0) {
-                    throw new SQLException("Voucher " + kodeVoucher.trim() + " sudah digunakan atau tidak valid!");
-                }
-            }
-        });
-    }
-
     public void deleteVoucher(String kodeVoucher) throws SQLException {
         executeUpdate(conn -> {
             String sql = "DELETE FROM public.voucher WHERE kode_voucher = ?";
@@ -184,6 +205,15 @@ public class VoucherDAO extends BaseDAO {
                 pstmt.executeUpdate();
             }
         });
+    }
+
+    private Voucher mapVoucher(ResultSet rs) throws SQLException {
+        Menu menu = MenuDAO.mapMenu(rs, "id", "menu_nama");
+        return new Voucher(
+                rs.getString("kode_voucher"),
+                menu,
+                rs.getBoolean("is_used"),
+                mapPemilik(rs));
     }
 
     private Pelanggan mapPemilik(ResultSet rs) throws SQLException {

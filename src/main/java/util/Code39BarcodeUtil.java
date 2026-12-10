@@ -2,9 +2,7 @@ package main.java.util;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
 import javafx.scene.canvas.Canvas;
@@ -176,8 +174,11 @@ public final class Code39BarcodeUtil {
 
     private static String decodeScanline(BufferedImage img, int y) {
         int width = img.getWidth();
-        int[] lums = new int[width];
+        if (width <= 0) {
+            return null;
+        }
 
+        int[] lums = new int[width];
         for (int x = 0; x < width; x++) {
             int rgb = img.getRGB(x, y);
             int r = (rgb >> 16) & 0xFF;
@@ -186,29 +187,62 @@ public final class Code39BarcodeUtil {
             lums[x] = (r * 299 + g * 587 + b * 114) / 1000;
         }
 
+        // Sliding window min/max menggunakan monotonic deque -> kompleksitas O(W)
         boolean[] isBlack = new boolean[width];
         int windowRadius = Math.max(24, width / 12);
+        int[] minDeque = new int[width];
+        int[] maxDeque = new int[width];
+        int minHead = 0, minTail = 0;
+        int maxHead = 0, maxTail = 0;
+
+        int initialRight = Math.min(width - 1, windowRadius);
+        for (int k = 0; k <= initialRight; k++) {
+            int v = lums[k];
+            while (minTail > minHead && lums[minDeque[minTail - 1]] >= v) {
+                minTail--;
+            }
+            minDeque[minTail++] = k;
+
+            while (maxTail > maxHead && lums[maxDeque[maxTail - 1]] <= v) {
+                maxTail--;
+            }
+            maxDeque[maxTail++] = k;
+        }
 
         for (int x = 0; x < width; x++) {
-            int start = Math.max(0, x - windowRadius);
-            int end = Math.min(width - 1, x + windowRadius);
-            int minL = 255;
-            int maxL = 0;
-            for (int k = start; k <= end; k += 2) {
-                int v = lums[k];
-                if (v < minL) {
-                    minL = v;
+            if (x > 0) {
+                int right = x + windowRadius;
+                if (right < width) {
+                    int v = lums[right];
+                    while (minTail > minHead && lums[minDeque[minTail - 1]] >= v) {
+                        minTail--;
+                    }
+                    minDeque[minTail++] = right;
+
+                    while (maxTail > maxHead && lums[maxDeque[maxTail - 1]] <= v) {
+                        maxTail--;
+                    }
+                    maxDeque[maxTail++] = right;
                 }
-                if (v > maxL) {
-                    maxL = v;
+
+                int leftBound = x - windowRadius;
+                while (minHead < minTail && minDeque[minHead] < leftBound) {
+                    minHead++;
+                }
+                while (maxHead < maxTail && maxDeque[maxHead] < leftBound) {
+                    maxHead++;
                 }
             }
+
+            int minL = lums[minDeque[minHead]];
+            int maxL = lums[maxDeque[maxHead]];
             int threshold = (maxL - minL > 35) ? (minL + maxL) / 2 : 128;
             isBlack[x] = lums[x] < threshold;
         }
 
-        List<Integer> runs = new ArrayList<>();
-        List<Boolean> runColors = new ArrayList<>();
+        int[] runs = new int[width];
+        boolean[] runColors = new boolean[width];
+        int runCount = 0;
         int x = 0;
 
         while (x < width) {
@@ -218,27 +252,28 @@ public final class Code39BarcodeUtil {
                 count++;
                 x++;
             }
-            runs.add(count);
-            runColors.add(color);
+            runs[runCount] = count;
+            runColors[runCount] = color;
+            runCount++;
         }
 
-        if (runs.size() < 29) {
+        if (runCount < 29) {
             return null;
         }
 
-        for (int startIdx = 0; startIdx + 29 < runs.size(); startIdx++) {
-            if (!runColors.get(startIdx)) {
+        for (int startIdx = 0; startIdx + 29 < runCount; startIdx++) {
+            if (!runColors[startIdx]) {
                 continue;
             }
-            Character firstChar = decodeSingleSymbol(runs, startIdx);
+            Character firstChar = decodeSingleSymbol(runs, runCount, startIdx);
             if (firstChar == null || firstChar != '*') {
                 continue;
             }
 
             StringBuilder decoded = new StringBuilder();
             int cursor = startIdx + 10;
-            while (cursor + 8 < runs.size()) {
-                Character ch = decodeSingleSymbol(runs, cursor);
+            while (cursor + 8 < runCount) {
+                Character ch = decodeSingleSymbol(runs, runCount, cursor);
                 if (ch == null) {
                     break;
                 }
@@ -256,15 +291,15 @@ public final class Code39BarcodeUtil {
         return null;
     }
 
-    private static Character decodeSingleSymbol(List<Integer> runs, int index) {
-        if (index + 8 >= runs.size()) {
+    private static Character decodeSingleSymbol(int[] runs, int runCount, int index) {
+        if (index + 8 >= runCount) {
             return null;
         }
 
         int minW = Integer.MAX_VALUE;
         int maxW = Integer.MIN_VALUE;
         for (int j = 0; j < 9; j++) {
-            int w = runs.get(index + j);
+            int w = runs[index + j];
             if (w < minW) {
                 minW = w;
             }
@@ -278,18 +313,18 @@ public final class Code39BarcodeUtil {
         }
 
         double mid = (minW + maxW) / 2.0;
-        StringBuilder pattern = new StringBuilder(9);
+        char[] pattern = new char[9];
         int wideCount = 0;
 
         for (int j = 0; j < 9; j++) {
-            if (runs.get(index + j) > mid) {
-                pattern.append('w');
+            if (runs[index + j] > mid) {
+                pattern[j] = 'w';
                 wideCount++;
             } else {
-                pattern.append('n');
+                pattern[j] = 'n';
             }
         }
 
-        return wideCount == 3 ? CODE39_REVERSE_MAP.get(pattern.toString()) : null;
+        return wideCount == 3 ? CODE39_REVERSE_MAP.get(new String(pattern)) : null;
     }
 }

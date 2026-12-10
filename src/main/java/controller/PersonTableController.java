@@ -16,13 +16,16 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import main.java.database.BackupCategory;
 import main.java.database.PersonDAO;
 import main.java.model.Kasir;
 import main.java.model.Pelanggan;
+import main.java.util.FormatUtil;
+import main.java.util.InputFilterUtil;
 import main.java.util.PasswordHelper;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 
-public class PersonTableController extends BaseTableController {
+public class PersonTableController extends BaseTableController implements UndoableTableController<TableRowItem> {
     @FXML
     private VBox memberPane;
     @FXML
@@ -62,8 +65,9 @@ public class PersonTableController extends BaseTableController {
     private final List<MemberRowItem> memberRowItems = new ArrayList<>();
     private final List<KasirRowItem> kasirRowItems = new ArrayList<>();
     private boolean kasirMode = false;
+    private boolean lastUpdateSucceeded = true;
 
-    private static class MemberRowItem {
+    private static class MemberRowItem implements TableRowItem {
         String originalId;
         String originalNama;
         String originalPass;
@@ -76,15 +80,25 @@ public class PersonTableController extends BaseTableController {
         TextField passwordField;
         TextField noMejaField;
         TextField poinField;
+
+        @Override
+        public GridPane getContainer() {
+            return container;
+        }
     }
 
-    private static class KasirRowItem {
+    private static class KasirRowItem implements TableRowItem {
         String originalUsername;
         String originalPassword;
         boolean currentStatusLogin;
         GridPane container;
         TextField usernameField;
         TextField passwordField;
+
+        @Override
+        public GridPane getContainer() {
+            return container;
+        }
     }
 
     @FXML
@@ -98,6 +112,11 @@ public class PersonTableController extends BaseTableController {
         setPaneVisible(memberPane, !isKasirMode);
         setPaneVisible(kasirPane, isKasirMode);
         refreshData();
+    }
+
+    @Override
+    public boolean isLastUpdateSucceeded() {
+        return lastUpdateSucceeded;
     }
 
     @Override
@@ -118,16 +137,16 @@ public class PersonTableController extends BaseTableController {
     }
 
     @Override
-    public Object findRowItemByGrid(GridPane targetGrid) {
-        MemberRowItem memberItem = findInListByGrid(memberRowItems, r -> r.container, targetGrid);
+    public TableRowItem findRowItemByGrid(GridPane targetGrid) {
+        MemberRowItem memberItem = findInListByGrid(memberRowItems, TableRowItem::getContainer, targetGrid);
         if (memberItem != null) {
             return memberItem;
         }
-        return findInListByGrid(kasirRowItems, r -> r.container, targetGrid);
+        return findInListByGrid(kasirRowItems, TableRowItem::getContainer, targetGrid);
     }
 
     @Override
-    public int indexOfRowItem(Object rowItem) {
+    public int indexOfRowItem(TableRowItem rowItem) {
         if (rowItem instanceof MemberRowItem) {
             return memberRowItems.indexOf(rowItem);
         }
@@ -138,7 +157,7 @@ public class PersonTableController extends BaseTableController {
     }
 
     @Override
-    public void removeRowItem(Object rowItem) {
+    public void removeRowItem(TableRowItem rowItem) {
         if (rowItem instanceof MemberRowItem) {
             memberRowItems.remove(rowItem);
         } else if (rowItem instanceof KasirRowItem) {
@@ -147,7 +166,7 @@ public class PersonTableController extends BaseTableController {
     }
 
     @Override
-    public void insertRowItem(int index, Object rowItem) {
+    public void insertRowItem(int index, TableRowItem rowItem) {
         if (rowItem instanceof MemberRowItem && !memberRowItems.contains(rowItem)) {
             int clamped = Math.min(Math.max(0, index), memberRowItems.size());
             memberRowItems.add(clamped, (MemberRowItem) rowItem);
@@ -162,16 +181,16 @@ public class PersonTableController extends BaseTableController {
         if (kasirMode) {
             return new PengelolaUndoManager.UndoBinding(
                     kasirPane, kasirHeaderBar, searchKasirField, kasirListContainer,
-                    btnTambahKasir, btnUpdateKasir, "KASIR");
+                    btnTambahKasir, btnUpdateKasir, BackupCategory.KASIR);
         }
         return new PengelolaUndoManager.UndoBinding(
                 memberPane, memberHeaderBar, searchMemberField, memberListContainer,
-                btnTambahMember, btnUpdateMembers, "MEMBER");
+                btnTambahMember, btnUpdateMembers, BackupCategory.MEMBER);
     }
 
     @Override
     public PengelolaUndoManager.DeleteItemInfo buildDeleteItemInfo(GridPane targetGrid) {
-        Object found = findRowItemByGrid(targetGrid);
+        TableRowItem found = findRowItemByGrid(targetGrid);
         if (found instanceof MemberRowItem) {
             MemberRowItem row = (MemberRowItem) found;
             String idMember = safeTrim(row.idField.getText());
@@ -182,7 +201,7 @@ public class PersonTableController extends BaseTableController {
             String meja = safeTrim(row.noMejaField.getText());
             String poin = safeTrim(row.poinField.getText());
             String labelNama = !namaMember.isEmpty() ? namaMember : "(Member Baru)";
-            String poinFormatted = UiHelper.formatNumericString(poin);
+            String poinFormatted = FormatUtil.formatNumericString(poin);
             String badgeText = "👤  " + labelNama + " (" + idMember + ")"
                     + (!meja.isEmpty() ? "  •  Meja " + meja : "")
                     + (!poinFormatted.isEmpty() ? "  •  " + poinFormatted + " Poin" : "");
@@ -255,20 +274,11 @@ public class PersonTableController extends BaseTableController {
     }
 
     private String generateNextMemberId() {
-        int max = 0;
+        List<String> existingIds = new ArrayList<>(memberRowItems.size());
         for (MemberRowItem r : memberRowItems) {
-            String currentId = safeTrim(r.idField.getText()).toUpperCase();
-            if (currentId.startsWith(UiHelper.MEMBER_PREFIX)) {
-                try {
-                    int num = Integer.parseInt(currentId.substring(4).replaceAll("[^0-9]", ""));
-                    if (num > max) {
-                        max = num;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
+            existingIds.add(r.idField.getText());
         }
-        return String.format("MBR-%04d", max + 1);
+        return FormatUtil.nextMemberId(existingIds);
     }
 
     private GridPane createMemberRowGridPane() {
@@ -309,12 +319,12 @@ public class PersonTableController extends BaseTableController {
         noMejaField.setAlignment(Pos.CENTER);
         noMejaField.setMaxWidth(Double.MAX_VALUE);
         noMejaField.getStyleClass().add("menu-input");
-        UiHelper.applyNumericOnlyFilter(noMejaField, 2);
+        InputFilterUtil.applyNumericOnlyFilter(noMejaField, 2);
 
         TextField poinField = new TextField();
         poinField.setMaxWidth(Double.MAX_VALUE);
         poinField.getStyleClass().add("menu-input");
-        UiHelper.applyNumericOnlyFilter(poinField, 9);
+        InputFilterUtil.applyNumericOnlyFilter(poinField, 9);
 
         TextField akumulasiField = createReadOnlyTextField("", true);
 
@@ -336,8 +346,8 @@ public class PersonTableController extends BaseTableController {
             akumulasiField.setText("0");
         }
 
-        HBox poinStepperBox = UiHelper.createNumberStepper(poinField, 1, 0, true);
-        Button deleteBtn = UiHelper.createTrashButton(() -> handleDeleteMemberRow(item));
+        HBox poinStepperBox = UiComponentFactory.createNumberStepper(poinField, 1, 0, true);
+        Button deleteBtn = UiComponentFactory.createTrashButton(() -> handleDeleteMemberRow(item));
 
         centerVertically(idField, namaField, passwordField, noMejaField, poinStepperBox, akumulasiField, deleteBtn);
 
@@ -374,6 +384,7 @@ public class PersonTableController extends BaseTableController {
 
     @FXML
     private void handleUpdateAllMembers() {
+        lastUpdateSucceeded = false;
         setStatusText(statusMemberLabel, "");
         List<Pelanggan> validatedMembers = new ArrayList<>();
 
@@ -446,35 +457,37 @@ public class PersonTableController extends BaseTableController {
             validatedMembers.add(new Pelanggan(id, nama, finalPass, meja, poin, akumulasiBaru));
         }
 
-        try {
-            int updatedCount = 0;
-            for (int i = 0; i < memberRowItems.size(); i++) {
-                MemberRowItem row = memberRowItems.get(i);
-                Pelanggan pObj = validatedMembers.get(i);
+        List<Pelanggan> toInsert = new ArrayList<>();
+        List<PersonDAO.MemberUpdateEntry> toUpdate = new ArrayList<>();
 
-                if (row.originalId == null || row.originalId.isEmpty()) {
-                    personDAO.saveMember(pObj);
-                    row.originalId = pObj.getIdPelanggan();
-                    updatedCount++;
-                } else {
-                    boolean changed = !pObj.getIdPelanggan().equals(row.originalId)
-                            || !pObj.getNama().equals(row.originalNama)
-                            || !pObj.getPassword().equals(row.originalPass)
-                            || pObj.getNoMeja() != row.originalMeja
-                            || pObj.getPoin() != row.originalPoin;
-                    if (changed) {
-                        personDAO.updateMember(pObj, row.originalId);
-                        row.originalId = pObj.getIdPelanggan();
-                        updatedCount++;
-                    }
+        for (int i = 0; i < memberRowItems.size(); i++) {
+            MemberRowItem row = memberRowItems.get(i);
+            Pelanggan pObj = validatedMembers.get(i);
+
+            if (row.originalId == null || row.originalId.isEmpty()) {
+                toInsert.add(pObj);
+            } else {
+                boolean changed = !pObj.getIdPelanggan().equals(row.originalId)
+                        || !pObj.getNama().equals(row.originalNama)
+                        || !pObj.getPassword().equals(row.originalPass)
+                        || pObj.getNoMeja() != row.originalMeja
+                        || pObj.getPoin() != row.originalPoin;
+                if (changed) {
+                    toUpdate.add(new PersonDAO.MemberUpdateEntry(pObj, row.originalId));
                 }
             }
+        }
 
+        int updatedCount = toInsert.size() + toUpdate.size();
+        try {
             if (updatedCount > 0) {
+                personDAO.saveAndUpdateMembers(toInsert, toUpdate);
+                lastUpdateSucceeded = true;
                 refreshMemberList();
                 setStatusText(statusMemberLabel,
                         "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
             } else {
+                lastUpdateSucceeded = true;
                 setStatusText(statusMemberLabel, "Tidak ada perubahan data member yang perlu disimpan");
             }
         } catch (SQLException e) {
@@ -563,7 +576,8 @@ public class PersonTableController extends BaseTableController {
             boolean isOnline = kasir.getStatusLogin();
             statusField.setText(isOnline ? "Online" : "Offline");
             if (isOnline) {
-                UiHelper.setSingleStyleClass(statusField, "badge-success", "menu-id-readonly", "badge-success");
+                UiComponentFactory.setSingleStyleClass(statusField, "badge-success", "menu-id-readonly",
+                        "badge-success");
             }
         } else {
             usernameField.clear();
@@ -572,7 +586,7 @@ public class PersonTableController extends BaseTableController {
             statusField.setText("Offline");
         }
 
-        Button deleteBtn = UiHelper.createTrashButton(() -> handleDeleteKasirRow(item));
+        Button deleteBtn = UiComponentFactory.createTrashButton(() -> handleDeleteKasirRow(item));
         centerVertically(usernameField, passwordField, statusField, deleteBtn);
 
         grid.add(usernameField, 0, 0);
@@ -602,6 +616,7 @@ public class PersonTableController extends BaseTableController {
 
     @FXML
     private void handleUpdateAllKasir() {
+        lastUpdateSucceeded = false;
         setStatusText(statusKasirLabel, "");
         List<Kasir> validatedKasir = new ArrayList<>();
         Set<String> usernameSet = new HashSet<>();
@@ -635,32 +650,34 @@ public class PersonTableController extends BaseTableController {
             validatedKasir.add(new Kasir(user, finalPass, row.currentStatusLogin, false));
         }
 
-        try {
-            int updatedCount = 0;
-            for (int i = 0; i < kasirRowItems.size(); i++) {
-                KasirRowItem row = kasirRowItems.get(i);
-                Kasir kObj = validatedKasir.get(i);
+        List<Kasir> toInsert = new ArrayList<>();
+        List<PersonDAO.KasirUpdateEntry> toUpdate = new ArrayList<>();
 
-                if (row.originalUsername == null || row.originalUsername.isEmpty()) {
-                    personDAO.saveKasir(kObj);
-                    row.originalUsername = kObj.getUsername();
-                    updatedCount++;
-                } else {
-                    boolean changed = !kObj.getUsername().equals(row.originalUsername)
-                            || !kObj.getPassword().equals(row.originalPassword);
-                    if (changed) {
-                        personDAO.updateKasir(kObj, row.originalUsername);
-                        row.originalUsername = kObj.getUsername();
-                        updatedCount++;
-                    }
+        for (int i = 0; i < kasirRowItems.size(); i++) {
+            KasirRowItem row = kasirRowItems.get(i);
+            Kasir kObj = validatedKasir.get(i);
+
+            if (row.originalUsername == null || row.originalUsername.isEmpty()) {
+                toInsert.add(kObj);
+            } else {
+                boolean changed = !kObj.getUsername().equals(row.originalUsername)
+                        || !kObj.getPassword().equals(row.originalPassword);
+                if (changed) {
+                    toUpdate.add(new PersonDAO.KasirUpdateEntry(kObj, row.originalUsername));
                 }
             }
+        }
 
+        int updatedCount = toInsert.size() + toUpdate.size();
+        try {
             if (updatedCount > 0) {
+                personDAO.saveAndUpdateKasir(toInsert, toUpdate);
+                lastUpdateSucceeded = true;
                 refreshKasirList();
                 setStatusText(statusKasirLabel,
                         "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
             } else {
+                lastUpdateSucceeded = true;
                 setStatusText(statusKasirLabel, "Tidak ada perubahan data kasir yang perlu disimpan");
             }
         } catch (SQLException e) {

@@ -1,5 +1,7 @@
 package main.java.model;
 
+import java.util.Map;
+
 public abstract class Menu {
     private String id;
     private String nama;
@@ -58,6 +60,10 @@ public abstract class Menu {
         return statusTersedia;
     }
 
+    public boolean isPaket() {
+        return false;
+    }
+
     public abstract String getInfoSpesifik();
 
     public abstract String getTipeMenu();
@@ -65,6 +71,10 @@ public abstract class Menu {
     public abstract String getKodePrefix();
 
     public abstract String getSpesifikValue();
+
+    public abstract String formatSpesifikDisplay(Map<String, String> satuanNameMap);
+
+    public abstract boolean isSpesifikChanged(String originalSpesifik);
 
     @Override
     public String toString() {

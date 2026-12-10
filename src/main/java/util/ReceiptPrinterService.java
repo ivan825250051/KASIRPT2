@@ -5,7 +5,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -32,19 +31,17 @@ import main.java.model.Struk;
 
 public final class ReceiptPrinterService {
 
-    private static final DateTimeFormatter WAKTU_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
     private ReceiptPrinterService() {
     }
 
     public static void showPrintReceiptPopup(Window owner, List<String> stylesheets, Struk struk) {
         File invoiceFile = generateInvoiceHtmlFile(struk);
 
-        Stage printStage = UiHelper.createTransparentModalStage(owner,
+        Stage printStage = ModalDialogHelper.createTransparentModalStage(owner,
                 "Cetak Struk Transaksi - " + struk.getIdTransaksi());
 
         SVGPath receiptSvg = new SVGPath();
-        receiptSvg.setContent(UiHelper.RECEIPT_ICON_PATH);
+        receiptSvg.setContent(IconPaths.RECEIPT_ICON_PATH);
         receiptSvg.setFill(Color.web("#D9321F"));
         receiptSvg.setScaleX(1.1);
         receiptSvg.setScaleY(1.1);
@@ -68,14 +65,14 @@ public final class ReceiptPrinterService {
         statusPrintLbl.getStyleClass().add("status-success-label");
 
         Button btnHardwarePrint = new Button("Cetak");
-        btnHardwarePrint.setGraphic(UiHelper.createSvgIcon(UiHelper.PRINTER_ICON_PATH, 0.65, "btn-icon-light"));
+        btnHardwarePrint.setGraphic(UiComponentFactory.createSvgIcon(IconPaths.PRINTER_ICON_PATH, 0.65, "btn-icon-light"));
         btnHardwarePrint.setGraphicTextGap(6.0);
         btnHardwarePrint.getStyleClass().add("btn-primary");
         btnHardwarePrint.setPrefHeight(36.0);
         btnHardwarePrint.setOnAction(e -> {
             PrinterJob job = PrinterJob.createPrinterJob();
             if (job == null) {
-                UiHelper.showWarningAlert(printStage, "Printer Tidak Ditemukan",
+                ModalDialogHelper.showWarningAlert(printStage, "Printer Tidak Ditemukan",
                         "Tidak ada layanan printer yang terdeteksi di perangkat ini. Anda tetap dapat mencetak melalui invoice.html");
                 return;
             }
@@ -93,14 +90,14 @@ public final class ReceiptPrinterService {
                     job.endJob();
                     statusPrintLbl.setText("✔ Struk berhasil dikirim ke antrean Printer!");
                 } else {
-                    UiHelper.showWarningAlert(printStage, "Gagal Mencetak",
+                    ModalDialogHelper.showWarningAlert(printStage, "Gagal Mencetak",
                             "Proses pencetakan ke printer dibatalkan atau gagal");
                 }
             }
         });
 
         Button btnOpenInvoiceHtml = new Button("Buka di Browser");
-        btnOpenInvoiceHtml.setGraphic(UiHelper.createSvgIcon(UiHelper.GLOBE_ICON_PATH, 0.65, "btn-icon-light"));
+        btnOpenInvoiceHtml.setGraphic(UiComponentFactory.createSvgIcon(IconPaths.GLOBE_ICON_PATH, 0.65, "btn-icon-light"));
         btnOpenInvoiceHtml.setGraphicTextGap(6.0);
         btnOpenInvoiceHtml.getStyleClass().add("btn-success");
         btnOpenInvoiceHtml.setPrefHeight(36.0);
@@ -109,11 +106,11 @@ public final class ReceiptPrinterService {
                 if (invoiceFile != null && invoiceFile.exists() && Desktop.isDesktopSupported()) {
                     Desktop.getDesktop().open(invoiceFile);
                 } else {
-                    UiHelper.showWarningAlert(printStage, "Info File", "File tersimpan di: "
+                    ModalDialogHelper.showWarningAlert(printStage, "Info File", "File tersimpan di: "
                             + (invoiceFile != null ? invoiceFile.getAbsolutePath() : "src/resources/invoice.html"));
                 }
             } catch (Exception ex) {
-                UiHelper.showWarningAlert(printStage, "Gagal Membuka Browser", ex.getMessage());
+                ModalDialogHelper.showWarningAlert(printStage, "Gagal Membuka Browser", ex.getMessage());
             }
         });
 
@@ -131,7 +128,8 @@ public final class ReceiptPrinterService {
         root.setPrefWidth(445.0);
         root.getStyleClass().add("dialog-card");
 
-        printStage.setScene(UiHelper.createTransparentDialogScene(root, printStage, stylesheets, printStage::close, null));
+        printStage.setScene(
+                ModalDialogHelper.createTransparentDialogScene(root, printStage, stylesheets, printStage::close, null));
         printStage.setResizable(false);
         printStage.showAndWait();
     }
@@ -195,7 +193,7 @@ public final class ReceiptPrinterService {
                         "receipt-item-title");
 
                 HBox itemDetail = new HBox();
-                Label qtyPrice = new Label("  " + qty + " x Rp " + UiHelper.formatNumber(isGratis ? 0 : hargaSatuan));
+                Label qtyPrice = new Label("  " + qty + " x Rp " + FormatUtil.formatNumber(isGratis ? 0 : hargaSatuan));
                 applyReceiptStyle(qtyPrice, forceLightForPrint,
                         "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #5c4334;",
                         "receipt-muted");
@@ -203,7 +201,7 @@ public final class ReceiptPrinterService {
                 Region spacer = new Region();
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
-                Label subLbl = new Label(isGratis ? "GRATIS" : "Rp " + UiHelper.formatNumber(sub));
+                Label subLbl = new Label(isGratis ? "GRATIS" : "Rp " + FormatUtil.formatNumber(sub));
                 applyReceiptStyle(subLbl, forceLightForPrint,
                         "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #2c1810;",
                         "receipt-value");
@@ -231,7 +229,7 @@ public final class ReceiptPrinterService {
         Region totalSpacer = new Region();
         HBox.setHgrow(totalSpacer, Priority.ALWAYS);
 
-        Label totalVal = new Label(UiHelper.formatRupiah(struk.getTotalHarga()));
+        Label totalVal = new Label(FormatUtil.formatRupiah(struk.getTotalHarga()));
         applyReceiptStyle(totalVal, forceLightForPrint,
                 "-fx-font-family: 'Consolas', monospace; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #38802e;",
                 "receipt-total-value");
@@ -247,7 +245,7 @@ public final class ReceiptPrinterService {
 
         if (struk.isPelangganMember()) {
             Label poinInfo = new Label(
-                    "Poin Didapat (Member): +" + UiHelper.formatNumber(struk.getPoinDidapat()) + " Poin");
+                    "Poin Didapat (Member): +" + FormatUtil.formatNumber(struk.getPoinDidapat()) + " Poin");
             applyReceiptStyle(poinInfo, forceLightForPrint,
                     "-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px; -fx-text-fill: #5c4334;",
                     "receipt-muted");
@@ -282,41 +280,47 @@ public final class ReceiptPrinterService {
 
         if (items != null && !items.isEmpty()) {
             for (ItemPesanan item : items) {
-                String rawNama = item.getNamaMenu();
+                String safeNama = FormatUtil.escapeHtml(item.getNamaMenu());
                 int qty = item.getJumlah();
                 long sub = Math.round(item.getSubtotal());
                 long harga = Math.round(item.getHargaSatuan());
                 boolean isGratis = item.isGratis();
 
                 rowsHtml.append("<tr>")
-                        .append("<td>").append(rawNama).append("</td>")
+                        .append("<td>").append(safeNama).append("</td>")
                         .append("<td style='text-align:center;'>").append(qty).append("</td>")
-                        .append("<td style='text-align:right;'>Rp ").append(UiHelper.formatNumber(isGratis ? 0 : harga))
+                        .append("<td style='text-align:right;'>Rp ").append(FormatUtil.formatNumber(isGratis ? 0 : harga))
                         .append("</td>")
                         .append("<td style='text-align:right;font-weight:bold;'>")
-                        .append(isGratis ? "GRATIS" : "Rp " + UiHelper.formatNumber(sub))
+                        .append(isGratis ? "GRATIS" : "Rp " + FormatUtil.formatNumber(sub))
                         .append("</td>")
                         .append("</tr>");
             }
         } else {
-            rowsHtml.append("<tr><td colspan='4'>").append(struk.getRingkasanPesanan()).append("</td></tr>");
+            rowsHtml.append("<tr><td colspan='4'>")
+                    .append(FormatUtil.escapeHtml(struk.getRingkasanPesanan()))
+                    .append("</td></tr>");
         }
 
         long totalBayar = Math.round(struk.getTotalHarga());
         int poinBaru = struk.getPoinDidapat();
         String poinHtmlRow = struk.isPelangganMember()
                 ? "      <div class='poin-row'><span>Poin Member Didapat</span><span>+"
-                        + UiHelper.formatNumber(poinBaru) + " Poin</span></div>\n"
+                        + FormatUtil.formatNumber(poinBaru) + " Poin</span></div>\n"
                 : "";
 
         String printerSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>"
-                + "<path d='" + UiHelper.PRINTER_ICON_PATH + "'/></svg>";
+                + "<path d='" + IconPaths.PRINTER_ICON_PATH + "'/></svg>";
+
+        String safeTrxId = FormatUtil.escapeHtml(struk.getIdTransaksi());
+        String safeWaktu = FormatUtil.escapeHtml(waktuStr);
+        String safePelanggan = FormatUtil.escapeHtml(struk.getFormattedPelanggan());
 
         String htmlContent = "<!DOCTYPE html>\n"
                 + "<html lang='id'>\n"
                 + "<head>\n"
                 + "  <meta charset='UTF-8'>\n"
-                + "  <title>Struk Pembayaran - " + struk.getIdTransaksi() + "</title>\n"
+                + "  <title>Struk Pembayaran - " + safeTrxId + "</title>\n"
                 + "  <style>\n"
                 + "    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #FAF6F0; color: #2C1810; display: flex; flex-direction: column; align-items: center; padding: 28px; margin: 0; }\n"
                 + "    .actions { margin-bottom: 16px; display: flex; gap: 10px; }\n"
@@ -347,16 +351,16 @@ public final class ReceiptPrinterService {
                 + "      <p>Jl. Letjen S. Parman No. 1, Jakarta Barat<br>Telp: (021) 555-0199</p>\n"
                 + "    </div>\n"
                 + "    <div class='meta'>\n"
-                + "      <div><span>ID Transaksi:</span><strong>" + struk.getIdTransaksi() + "</strong></div>\n"
-                + "      <div><span>Waktu:</span><span>" + waktuStr + "</span></div>\n"
-                + "      <div><span>Pelanggan:</span><strong>" + struk.getFormattedPelanggan() + "</strong></div>\n"
+                + "      <div><span>ID Transaksi:</span><strong>" + safeTrxId + "</strong></div>\n"
+                + "      <div><span>Waktu:</span><span>" + safeWaktu + "</span></div>\n"
+                + "      <div><span>Pelanggan:</span><strong>" + safePelanggan + "</strong></div>\n"
                 + "    </div>\n"
                 + "    <table>\n"
                 + "      <thead><tr><th>Menu</th><th style='text-align:center;'>Qty</th><th style='text-align:right;'>Harga</th><th style='text-align:right;'>Subtotal</th></tr></thead>\n"
                 + "      <tbody>" + rowsHtml + "</tbody>\n"
                 + "    </table>\n"
                 + "    <div class='total-box'>\n"
-                + "      <div class='total-row'><span>TOTAL BAYAR</span><span>Rp " + UiHelper.formatNumber(totalBayar)
+                + "      <div class='total-row'><span>TOTAL BAYAR</span><span>Rp " + FormatUtil.formatNumber(totalBayar)
                 + "</span></div>\n"
                 + poinHtmlRow
                 + "    </div>\n"
@@ -380,7 +384,7 @@ public final class ReceiptPrinterService {
     private static String resolveWaktu(Struk struk) {
         return (struk.getWaktu() != null && !struk.getWaktu().isEmpty())
                 ? struk.getWaktu()
-                : LocalDateTime.now().format(WAKTU_FORMATTER);
+                : LocalDateTime.now().format(FormatUtil.WAKTU_FORMATTER);
     }
 
     private static HBox createReceiptMetaLine(String label, String value, boolean forceLightForPrint) {

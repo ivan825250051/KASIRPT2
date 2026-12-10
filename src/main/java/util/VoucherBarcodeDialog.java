@@ -22,7 +22,6 @@ import main.java.model.Menu;
 import main.java.model.Voucher;
 
 public final class VoucherBarcodeDialog {
-
     private VoucherBarcodeDialog() {
     }
 
@@ -32,7 +31,7 @@ public final class VoucherBarcodeDialog {
     }
 
     public static void show(Window owner, Voucher voucher, Menu menuFallback) {
-        Stage popupStage = UiHelper.createTransparentModalStage(owner,
+        Stage popupStage = ModalDialogHelper.createTransparentModalStage(owner,
                 "Barcode Voucher - " + voucher.getKodeVoucher());
 
         String kode = voucher.getKodeVoucher().toUpperCase();
@@ -41,7 +40,7 @@ public final class VoucherBarcodeDialog {
         Canvas barcodeCanvas = Code39BarcodeUtil.createBarcodeCanvas(kode, namaMenu);
 
         SVGPath barcodeSvg = new SVGPath();
-        barcodeSvg.setContent(UiHelper.BARCODE_ICON_PATH);
+        barcodeSvg.setContent(IconPaths.BARCODE_ICON_PATH);
         barcodeSvg.setFill(Color.web("#D9321F"));
         barcodeSvg.setScaleX(1.15);
         barcodeSvg.setScaleY(1.15);
@@ -96,7 +95,7 @@ public final class VoucherBarcodeDialog {
                     Code39BarcodeUtil.saveCanvasToPng(barcodeCanvas, file);
                     feedbackLabel.setText("✔ Barcode berhasil disimpan ke: " + file.getName());
                 } catch (Exception ex) {
-                    UiHelper.showWarningAlert(popupStage, "Gagal Menyimpan Gambar", ex.getMessage());
+                    ModalDialogHelper.showWarningAlert(popupStage, "Gagal Menyimpan Gambar", ex.getMessage());
                 }
             }
         });
@@ -118,7 +117,8 @@ public final class VoucherBarcodeDialog {
         root.setPadding(new Insets(22.0, 26.0, 22.0, 26.0));
         root.getStyleClass().add("dialog-card");
 
-        popupStage.setScene(UiHelper.createTransparentDialogScene(root, popupStage, null, popupStage::close, null));
+        popupStage.setScene(
+                ModalDialogHelper.createTransparentDialogScene(root, popupStage, null, popupStage::close, null));
         popupStage.setResizable(false);
         popupStage.showAndWait();
     }

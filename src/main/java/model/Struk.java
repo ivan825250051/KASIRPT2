@@ -1,64 +1,73 @@
 package main.java.model;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import main.java.util.FormatUtil;
 
 public class Struk {
-    private static final DateTimeFormatter WAKTU_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-    private String idTransaksi;
-    private String waktu;
-    private Kasir kasir;
-    private Pelanggan pelanggan;
-    private ArrayList<ItemPesanan> daftarPesanan;
-    private double totalHarga;
-    private int poinDidapat;
+    private final String idTransaksi;
+    private final String waktu;
+    private final Kasir kasir;
+    private final Pelanggan pelanggan;
+    private final List<ItemPesanan> daftarPesanan;
+    private final double totalHarga;
+    private final int poinDidapat;
     private boolean sudahDiambil;
+    private boolean poinDiterapkan;
 
-    public Struk(Kasir kasir, Pelanggan pelanggan, ArrayList<ItemPesanan> daftarPesanan) {
+    public Struk(Kasir kasir, Pelanggan pelanggan, List<ItemPesanan> daftarPesanan) {
         this.kasir = kasir;
         this.pelanggan = pelanggan;
-        this.daftarPesanan = daftarPesanan != null ? daftarPesanan : new ArrayList<>();
+        this.daftarPesanan = daftarPesanan != null ? new ArrayList<>(daftarPesanan) : new ArrayList<>();
         this.idTransaksi = "TRX-" + System.currentTimeMillis();
-        this.waktu = LocalDateTime.now().format(WAKTU_FORMATTER);
+        this.waktu = LocalDateTime.now().format(FormatUtil.WAKTU_FORMATTER);
         this.sudahDiambil = false;
-        calculateTotal();
-        calculatePoints();
+        this.poinDiterapkan = false;
+        this.totalHarga = hitungTotal(this.daftarPesanan);
+        this.poinDidapat = hitungPoin(this.totalHarga);
     }
 
     public Struk(String idTransaksi, String waktu, Kasir kasir, Pelanggan pelanggan,
-            ArrayList<ItemPesanan> daftarPesanan, double totalHarga, int poinDidapat) {
+            List<ItemPesanan> daftarPesanan, double totalHarga, int poinDidapat) {
         this(idTransaksi, waktu, kasir, pelanggan, daftarPesanan, totalHarga, poinDidapat, false);
     }
 
     public Struk(String idTransaksi, String waktu, Kasir kasir, Pelanggan pelanggan,
-            ArrayList<ItemPesanan> daftarPesanan, double totalHarga, int poinDidapat, boolean sudahDiambil) {
+            List<ItemPesanan> daftarPesanan, double totalHarga, int poinDidapat, boolean sudahDiambil) {
         this.idTransaksi = idTransaksi;
         this.waktu = waktu;
         this.kasir = kasir;
         this.pelanggan = pelanggan;
-        this.daftarPesanan = daftarPesanan != null ? daftarPesanan : new ArrayList<>();
+        this.daftarPesanan = daftarPesanan != null ? new ArrayList<>(daftarPesanan) : new ArrayList<>();
         this.totalHarga = totalHarga;
         this.poinDidapat = poinDidapat;
         this.sudahDiambil = sudahDiambil;
+        this.poinDiterapkan = true;
     }
 
-    private void calculateTotal() {
-        this.totalHarga = 0;
-        for (ItemPesanan item : daftarPesanan) {
+    private double hitungTotal(List<ItemPesanan> items) {
+        double total = 0.0;
+        for (ItemPesanan item : items) {
             if (item != null) {
-                this.totalHarga += item.getSubtotal();
+                total += item.getSubtotal();
             }
         }
+        return total;
     }
 
-    private void calculatePoints() {
-        if (isPelangganMember() && this.totalHarga > 0) {
-            this.poinDidapat = (int) (this.totalHarga / 1000);
-            pelanggan.tambahPoin(this.poinDidapat);
-        } else {
-            this.poinDidapat = 0;
+    private int hitungPoin(double total) {
+        if (isPelangganMember() && total > 0) {
+            return (int) (total / 1000);
+        }
+        return 0;
+    }
+
+    public void terapkanPoinKePelanggan() {
+        if (!poinDiterapkan && isPelangganMember() && poinDidapat > 0) {
+            pelanggan.tambahPoin(poinDidapat);
+            poinDiterapkan = true;
         }
     }
 
@@ -75,7 +84,7 @@ public class Struk {
     }
 
     public String getRingkasanPesanan() {
-        if (daftarPesanan == null || daftarPesanan.isEmpty()) {
+        if (daftarPesanan.isEmpty()) {
             return "-";
         }
         StringBuilder sb = new StringBuilder();
@@ -104,8 +113,8 @@ public class Struk {
         return pelanggan;
     }
 
-    public ArrayList<ItemPesanan> getDaftarPesanan() {
-        return daftarPesanan;
+    public List<ItemPesanan> getDaftarPesanan() {
+        return Collections.unmodifiableList(daftarPesanan);
     }
 
     public double getTotalHarga() {

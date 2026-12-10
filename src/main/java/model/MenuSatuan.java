@@ -1,5 +1,7 @@
 package main.java.model;
 
+import java.util.Map;
+
 public class MenuSatuan extends Menu {
     private String kategori;
 
@@ -37,5 +39,16 @@ public class MenuSatuan extends Menu {
     @Override
     public String getSpesifikValue() {
         return kategori != null ? kategori : "";
+    }
+
+    @Override
+    public String formatSpesifikDisplay(Map<String, String> satuanNameMap) {
+        return kategori != null ? kategori : "-";
+    }
+
+    @Override
+    public boolean isSpesifikChanged(String originalSpesifik) {
+        String prev = originalSpesifik != null ? originalSpesifik : "";
+        return !getSpesifikValue().equals(prev);
     }
 }

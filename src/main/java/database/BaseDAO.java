@@ -16,29 +16,25 @@ public abstract class BaseDAO {
         T apply(Connection conn) throws SQLException;
     }
 
-    protected Connection getConnection() throws SQLException {
-        return PostgreSQLConnection.getConnection();
-    }
-
     protected void executeUpdate(SqlConsumer action) throws SQLException {
-        try (Connection conn = getConnection()) {
+        PostgreSQLConnection.withLockedConnection(conn -> {
             action.accept(conn);
-        }
+            return null;
+        });
     }
 
     protected <T> T executeQuery(SqlFunction<T> action) throws SQLException {
-        try (Connection conn = getConnection()) {
-            return action.apply(conn);
-        }
+        return PostgreSQLConnection.withLockedConnection(action::apply);
     }
 
     protected void executeInTransaction(SqlConsumer action) throws SQLException {
-        try (Connection conn = getConnection()) {
+        PostgreSQLConnection.withLockedConnection(conn -> {
             conn.setAutoCommit(false);
             try {
                 action.accept(conn);
                 conn.commit();
-            } catch (SQLException e) {
+                return null;
+            } catch (SQLException | RuntimeException e) {
                 try {
                     conn.rollback();
                 } catch (SQLException ignored) {
@@ -50,7 +46,7 @@ public abstract class BaseDAO {
                 } catch (SQLException ignored) {
                 }
             }
-        }
+        });
     }
 
     protected void setNullableString(PreparedStatement pstmt, int index, String value) throws SQLException {

@@ -1,10 +1,10 @@
 package main.java.controller;
 
 import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -21,17 +21,21 @@ import javafx.stage.Stage;
 import main.java.database.PersonDAO;
 import main.java.model.Kasir;
 import main.java.model.Pelanggan;
+import main.java.util.FormatUtil;
+import main.java.util.IconPaths;
+import main.java.util.InputFilterUtil;
 import main.java.util.PasswordHelper;
 import main.java.util.ResourceHelper;
 import main.java.util.SessionManager;
 import main.java.util.ThemeManager;
-import main.java.util.UiHelper;
+import main.java.util.UiComponentFactory;
 import main.java.view.CustomerDisplayWindow;
 
-public class LoginController {
+public class LoginController extends BaseController {
     private static final String[] ERROR_LABEL_CLASSES = {
             "status-error-label", "status-success-label"
     };
+    private static final AtomicBoolean SHUTDOWN_HOOK_REGISTERED = new AtomicBoolean(false);
 
     @FXML
     private Button themeToggleButton;
@@ -100,7 +104,6 @@ public class LoginController {
 
     private boolean isMemberLogin = false;
     private boolean isRegisterMode = false;
-    private static boolean shutdownHookRegistered = false;
 
     @FXML
     public void initialize() {
@@ -123,8 +126,16 @@ public class LoginController {
             });
         }
 
-        UiHelper.applyMemberIdPrefixFilter(usernameField, () -> isMemberLogin);
+        InputFilterUtil.applyMemberIdPrefixFilter(usernameField, () -> isMemberLogin);
         resetPasswordVisibility();
+    }
+
+    @Override
+    protected Scene getActiveScene() {
+        if (usernameField != null && usernameField.getScene() != null) {
+            return usernameField.getScene();
+        }
+        return roleSelectionPane != null ? roleSelectionPane.getScene() : null;
     }
 
     @FXML
@@ -163,8 +174,8 @@ public class LoginController {
         clearError();
         clearAllFields();
         resetPasswordVisibility();
-        setNodeVisible(loginFormPane, false);
-        setNodeVisible(roleSelectionPane, true);
+        setPaneVisible(loginFormPane, false);
+        setPaneVisible(roleSelectionPane, true);
     }
 
     private void tampilkanFormLogin() {
@@ -172,8 +183,8 @@ public class LoginController {
         clearAllFields();
         resetPasswordVisibility();
 
-        setNodeVisible(roleSelectionPane, false);
-        setNodeVisible(loginFormPane, true);
+        setPaneVisible(roleSelectionPane, false);
+        setPaneVisible(loginFormPane, true);
 
         setNamaMemberFieldsVisible(false);
         setConfirmFieldsVisible(false);
@@ -181,14 +192,14 @@ public class LoginController {
 
         usernameField.setEditable(true);
         submitButton.setText("Sign In");
-        setNodeVisible(registerSwitchBox, true);
+        setPaneVisible(registerSwitchBox, true);
         switchLink.setText("Daftar disini!");
 
         if (isMemberLogin) {
             titleLabel.setText("LOGIN MEMBER");
             identityLabel.setText("ID Member:");
             usernameField.setPromptText("MBR-0001");
-            usernameField.setText(UiHelper.MEMBER_PREFIX);
+            usernameField.setText(FormatUtil.MEMBER_PREFIX);
             switchTextLabel.setText("Belum terdaftar sebagai member?");
             Platform.runLater(() -> {
                 usernameField.requestFocus();
@@ -244,28 +255,21 @@ public class LoginController {
         }
     }
 
-    private void setNodeVisible(Node node, boolean visible) {
-        if (node != null) {
-            node.setVisible(visible);
-            node.setManaged(visible);
-        }
-    }
-
     private void setNamaMemberFieldsVisible(boolean visible) {
-        setNodeVisible(namaMemberLabel, visible);
-        setNodeVisible(namaMemberField, visible);
+        setPaneVisible(namaMemberLabel, visible);
+        setPaneVisible(namaMemberField, visible);
     }
 
     private void setConfirmFieldsVisible(boolean visible) {
-        setNodeVisible(confirmLabel, visible);
-        setNodeVisible(confirmBox, visible);
+        setPaneVisible(confirmLabel, visible);
+        setPaneVisible(confirmBox, visible);
     }
 
     private void setPengelolaFieldsVisible(boolean visible) {
-        setNodeVisible(pengelolaUserLabel, visible);
-        setNodeVisible(pengelolaUserField, visible);
-        setNodeVisible(pengelolaPassLabel, visible);
-        setNodeVisible(pengelolaPassBox, visible);
+        setPaneVisible(pengelolaUserLabel, visible);
+        setPaneVisible(pengelolaUserField, visible);
+        setPaneVisible(pengelolaPassLabel, visible);
+        setPaneVisible(pengelolaPassBox, visible);
     }
 
     private void resetPasswordVisibility() {
@@ -276,17 +280,17 @@ public class LoginController {
 
     private void setPasswordVisible(PasswordField pf, TextField tf, SVGPath icon, boolean showPlain) {
         if (tf != null && pf != null) {
-            setNodeVisible(tf, showPlain);
-            setNodeVisible(pf, !showPlain);
+            setPaneVisible(tf, showPlain);
+            setPaneVisible(pf, !showPlain);
         }
         if (icon != null) {
-            icon.setContent(showPlain ? UiHelper.EYE_OPEN_ICON : UiHelper.EYE_SLASH_ICON);
+            icon.setContent(showPlain ? IconPaths.EYE_OPEN_ICON : IconPaths.EYE_SLASH_ICON);
         }
     }
 
     private void clearAllFields() {
         if (usernameField != null) {
-            usernameField.setText(isMemberLogin ? UiHelper.MEMBER_PREFIX : "");
+            usernameField.setText(isMemberLogin ? FormatUtil.MEMBER_PREFIX : "");
         }
         if (namaMemberField != null) {
             namaMemberField.clear();
@@ -324,8 +328,8 @@ public class LoginController {
 
     @FXML
     private void handleLogin() {
-        String user = usernameField.getText() != null ? usernameField.getText().trim() : "";
-        String pass = passwordField.getText() != null ? passwordField.getText().trim() : "";
+        String user = safeTrim(usernameField.getText());
+        String pass = safeTrim(passwordField.getText());
 
         if (isMemberLogin && !user.matches("MBR-\\d{4}")) {
             setError("Masukkan 4 angka ID Member setelah MBR- (contoh: MBR-0001)!");
@@ -348,10 +352,10 @@ public class LoginController {
     }
 
     private void handleRegister(String user, String pass) {
-        String confirmPass = confirmPasswordField.getText() != null ? confirmPasswordField.getText().trim() : "";
+        String confirmPass = safeTrim(confirmPasswordField.getText());
 
         if (isMemberLogin) {
-            String namaMember = namaMemberField.getText() != null ? namaMemberField.getText().trim() : "";
+            String namaMember = safeTrim(namaMemberField.getText());
             if (namaMember.isEmpty() || confirmPass.isEmpty()) {
                 setError("Nama Member dan Konfirmasi Password wajib diisi!");
                 return;
@@ -379,8 +383,8 @@ public class LoginController {
             return;
         }
 
-        String pengelolaUser = pengelolaUserField.getText() != null ? pengelolaUserField.getText().trim() : "";
-        String pengelolaPass = pengelolaPassField.getText() != null ? pengelolaPassField.getText().trim() : "";
+        String pengelolaUser = safeTrim(pengelolaUserField.getText());
+        String pengelolaPass = safeTrim(pengelolaPassField.getText());
 
         if (confirmPass.isEmpty() || pengelolaUser.isEmpty() || pengelolaPass.isEmpty()) {
             setError("Semua kolom termasuk otorisasi Pengelola wajib diisi!");
@@ -454,8 +458,7 @@ public class LoginController {
     }
 
     private void registerAutoLogoutHook() {
-        if (!shutdownHookRegistered) {
-            shutdownHookRegistered = true;
+        if (SHUTDOWN_HOOK_REGISTERED.compareAndSet(false, true)) {
             Runtime.getRuntime().addShutdownHook(new Thread(this::cleanupActiveKasirSession));
         }
     }
@@ -491,17 +494,17 @@ public class LoginController {
     private void clearError() {
         if (errorLabel != null) {
             errorLabel.setText("");
-            UiHelper.setSingleStyleClass(errorLabel, null, ERROR_LABEL_CLASSES);
+            UiComponentFactory.setSingleStyleClass(errorLabel, null, ERROR_LABEL_CLASSES);
         }
     }
 
     private void setError(String msg) {
-        UiHelper.setSingleStyleClass(errorLabel, "status-error-label", ERROR_LABEL_CLASSES);
+        UiComponentFactory.setSingleStyleClass(errorLabel, "status-error-label", ERROR_LABEL_CLASSES);
         errorLabel.setText(msg);
     }
 
     private void setSuccess(String msg) {
-        UiHelper.setSingleStyleClass(errorLabel, "status-success-label", ERROR_LABEL_CLASSES);
+        UiComponentFactory.setSingleStyleClass(errorLabel, "status-success-label", ERROR_LABEL_CLASSES);
         errorLabel.setText(msg);
     }
 }
