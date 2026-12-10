@@ -51,7 +51,7 @@
                 <Insets top="24.0" right="32.0" bottom="24.0" left="32.0"/>
             </padding>
             <children>
-                <Button fx:id="themeToggleButton" text="🌙  Dark Mode" onAction="#handleToggleTheme" focusTraversable="false" styleClass="theme-toggle-btn" StackPane.alignment="TOP_RIGHT"/>
+                <Button fx:id="themeToggleButton" text="Dark Mode" onAction="#handleToggleTheme" focusTraversable="false" styleClass="theme-toggle-btn" StackPane.alignment="TOP_RIGHT"/>
 
                 <VBox fx:id="roleSelectionPane" maxWidth="430.0" maxHeight="-Infinity" alignment="CENTER" spacing="18.0" styleClass="auth-card">
                     <padding>

@@ -197,6 +197,7 @@ public class VoucherTableController extends BaseTableController {
         if (combo == null) {
             return;
         }
+        UiHelper.configureDownwardDropdown(combo);
         combo.setCellFactory(param -> new ListCell<Menu>() {
             @Override
             protected void updateItem(Menu item, boolean empty) {
@@ -225,6 +226,7 @@ public class VoucherTableController extends BaseTableController {
     }
 
     private void setupPengelolaMenuComboFormat(ComboBox<Menu> combo) {
+        UiHelper.configureDownwardDropdown(combo);
         combo.setPromptText("-- Pilih Menu Hadiah --");
         combo.setCellFactory(param -> new ListCell<Menu>() {
             @Override
@@ -674,6 +676,7 @@ public class VoucherTableController extends BaseTableController {
         }
 
         try {
+            int updatedCount = 0;
             for (VoucherRowItem row : voucherRowItems) {
                 String kode = row.kodeField.getText().trim();
                 Menu selectedMenu = row.menuBox.getValue();
@@ -682,16 +685,23 @@ public class VoucherTableController extends BaseTableController {
                     voucherDAO.saveVoucher(new Voucher(kode, selectedMenu, false));
                     row.originalKode = kode;
                     row.originalMenuId = selectedMenu.getId();
+                    updatedCount++;
                 } else if (row.originalMenuId == null
                         || !row.originalMenuId.equalsIgnoreCase(selectedMenu.getId())) {
                     voucherDAO.updateVoucherMenu(row.originalKode, selectedMenu.getId());
                     row.originalKode = kode;
                     row.originalMenuId = selectedMenu.getId();
+                    updatedCount++;
                 }
             }
 
-            refreshData();
-            setStatusText(statusVoucherLabel, "Semua perubahan voucher berhasil disimpan!");
+            if (updatedCount > 0) {
+                refreshData();
+                setStatusText(statusVoucherLabel,
+                        "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
+            } else {
+                setStatusText(statusVoucherLabel, "Tidak ada perubahan voucher yang perlu disimpan");
+            }
         } catch (SQLException e) {
             showAlert("Gagal Menyimpan Voucher", e.getMessage());
         }

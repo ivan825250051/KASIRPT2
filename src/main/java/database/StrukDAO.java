@@ -1,5 +1,6 @@
 package main.java.database;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -8,8 +9,10 @@ import java.sql.Timestamp;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import main.java.model.ItemPesanan;
 import main.java.model.Kasir;
 import main.java.model.Menu;
@@ -41,7 +44,30 @@ public class StrukDAO extends BaseDAO {
     }
 
     public void simpanStruk(Struk struk) throws SQLException {
+        simpanStruk(struk, null);
+    }
+
+    public void simpanStruk(Struk struk, List<String> kodeVouchers) throws SQLException {
         executeInTransaction(conn -> {
+            if (kodeVouchers != null && !kodeVouchers.isEmpty()) {
+                Set<String> uniqueVouchers = new LinkedHashSet<>();
+                for (String kode : kodeVouchers) {
+                    if (kode != null && !kode.trim().isEmpty()) {
+                        uniqueVouchers.add(kode.trim().toUpperCase());
+                    }
+                }
+                String sqlClaimVoucher = "UPDATE public.voucher SET is_used = true "
+                        + "WHERE UPPER(kode_voucher) = UPPER(?) AND COALESCE(is_used, false) = false";
+                try (PreparedStatement pstmtVoucher = conn.prepareStatement(sqlClaimVoucher)) {
+                    for (String kode : uniqueVouchers) {
+                        pstmtVoucher.setString(1, kode);
+                        if (pstmtVoucher.executeUpdate() == 0) {
+                            throw new SQLException("Voucher " + kode + " sudah digunakan atau tidak valid!");
+                        }
+                    }
+                }
+            }
+
             boolean isMember = struk.isPelangganMember();
 
             String sqlStruk = "INSERT INTO public.struk (id_transaksi, waktu, username_kasir, id_pelanggan, "
@@ -153,7 +179,7 @@ public class StrukDAO extends BaseDAO {
         });
     }
 
-    private Map<String, ArrayList<ItemPesanan>> loadAllItemsGrouped(java.sql.Connection conn) throws SQLException {
+    private Map<String, ArrayList<ItemPesanan>> loadAllItemsGrouped(Connection conn) throws SQLException {
         Map<String, ArrayList<ItemPesanan>> grouped = new HashMap<>();
         String sql = "SELECT id_transaksi, id_menu, nama_menu, harga_satuan, jumlah "
                 + "FROM public.item_pesanan ORDER BY id_item ASC";

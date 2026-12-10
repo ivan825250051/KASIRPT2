@@ -593,8 +593,13 @@ public class PersonTableController extends BaseTableController {
                 }
             }
 
-            refreshKasirList();
-            setStatusText(statusKasirLabel, "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
+            if (updatedCount > 0) {
+                refreshKasirList();
+                setStatusText(statusKasirLabel,
+                        "Perubahan berhasil disimpan (" + updatedCount + " baris diperbarui)!");
+            } else {
+                setStatusText(statusKasirLabel, "Tidak ada perubahan data kasir yang perlu disimpan");
+            }
         } catch (SQLException e) {
             showAlert("Gagal Menyimpan Perubahan", e.getMessage());
         }

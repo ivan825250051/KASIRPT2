@@ -126,7 +126,12 @@ public final class ThemeManager {
     }
 
     private static void updateToggleButtonAppearance(Button button) {
-        button.setText(darkMode ? "☀  Light Mode" : "🌙  Dark Mode");
+        button.setText(darkMode ? "Light Mode" : "Dark Mode");
+        button.setGraphic(UiHelper.createSvgIcon(
+                darkMode ? UiHelper.SUN_ICON_PATH : UiHelper.MOON_ICON_PATH,
+                0.66,
+                "theme-icon"));
+        button.setGraphicTextGap(7.0);
     }
 
     private static void ensureStylesheet(Scene scene) {

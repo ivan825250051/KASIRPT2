@@ -60,10 +60,16 @@ public class StrukTableController extends BaseTableController {
             "menu-id-readonly", "badge-success", "badge-danger"
     };
 
+    private static final String[] DISPLAY_TOGGLE_CLASSES = {
+            "btn-display-on", "btn-display-off"
+    };
+
     @FXML
     private VBox transaksiPane;
     @FXML
     private VBox riwayatPane;
+    @FXML
+    private Button btnToggleCustomerDisplay;
 
     @FXML
     private RadioButton dineInRadio;
@@ -140,6 +146,10 @@ public class StrukTableController extends BaseTableController {
         setupQtyInputStepper();
         setupMenuComboBox();
 
+        if (btnToggleCustomerDisplay != null) {
+            CustomerDisplayWindow.addStateListener(this::updateCustomerDisplayToggleButton);
+        }
+
         ToggleGroup typeGroup = new ToggleGroup();
         if (dineInRadio != null && takeawayRadio != null) {
             dineInRadio.setToggleGroup(typeGroup);
@@ -196,6 +206,63 @@ public class StrukTableController extends BaseTableController {
         setViewMode("TRANSAKSI");
     }
 
+    @FXML
+    private void handleToggleCustomerDisplay() {
+        if (CustomerDisplayWindow.isOpen()) {
+            CustomerDisplayWindow.close();
+        } else {
+            CustomerDisplayWindow.open();
+            syncCustomerDisplayCurrentState();
+        }
+        updateCustomerDisplayToggleButton(CustomerDisplayWindow.isOpen());
+    }
+
+    private void updateCustomerDisplayToggleButton(boolean isOpen) {
+        if (btnToggleCustomerDisplay == null) {
+            return;
+        }
+        btnToggleCustomerDisplay.setText(isOpen ? "Layar Pelanggan: ON" : "Layar Pelanggan: OFF");
+        btnToggleCustomerDisplay.setGraphic(UiHelper.createSvgIcon(
+                isOpen ? UiHelper.MONITOR_ICON_PATH : UiHelper.MONITOR_OFF_ICON_PATH,
+                0.65,
+                "display-toggle-icon"));
+        btnToggleCustomerDisplay.setGraphicTextGap(6.0);
+        UiHelper.setSingleStyleClass(
+                btnToggleCustomerDisplay,
+                isOpen ? "btn-display-on" : "btn-display-off",
+                DISPLAY_TOGGLE_CLASSES);
+    }
+
+    private void syncCustomerDisplayCurrentState() {
+        int totalItems = 0;
+        double totalHarga = 0;
+        for (CartEntry entry : keranjangEntries) {
+            totalItems += entry.qty;
+            if (!entry.isVoucher) {
+                totalHarga += entry.menu.getHarga() * entry.qty;
+            }
+        }
+        syncCustomerDisplay(totalItems, totalHarga);
+    }
+
+    private void syncCustomerDisplay(int totalItems, double totalHarga) {
+        if (!CustomerDisplayWindow.isOpen()) {
+            return;
+        }
+        List<CustomerDisplayWindow.DisplayCartItem> displayItems = new ArrayList<>();
+        for (CartEntry entry : keranjangEntries) {
+            String displayNama = entry.isVoucher
+                    ? entry.menu.getNama() + " (Voucher: " + entry.kodeVoucher + ")"
+                    : entry.menu.getNama();
+            double hargaSatuan = entry.isVoucher ? 0 : entry.menu.getHarga();
+            double subtotal = hargaSatuan * entry.qty;
+            displayItems.add(new CustomerDisplayWindow.DisplayCartItem(
+                    displayNama, hargaSatuan, entry.qty, subtotal, entry.isVoucher));
+        }
+        CustomerDisplayWindow.updateCart(displayItems, totalItems, totalHarga);
+        CustomerDisplayWindow.updateCustomerName(namaPelangganField != null ? namaPelangganField.getText() : "");
+    }
+
     private boolean isPengelolaMode() {
         return "KELOLA_TRANSAKSI".equalsIgnoreCase(currentViewMode)
                 || "PENGELOLA".equalsIgnoreCase(LoginController.activeRole);
@@ -212,8 +279,16 @@ public class StrukTableController extends BaseTableController {
                 || "RIWAYAT_MEMBER".equalsIgnoreCase(mode)
                 || "KELOLA_TRANSAKSI".equalsIgnoreCase(mode);
 
+        if ("RIWAYAT".equalsIgnoreCase(mode)) {
+            VoiceAnnouncementService.warmUp();
+        }
+
         setPaneVisible(transaksiPane, !isRiwayat);
         setPaneVisible(riwayatPane, isRiwayat);
+
+        if (!isRiwayat) {
+            updateCustomerDisplayToggleButton(CustomerDisplayWindow.isOpen());
+        }
 
         updateRiwayatHeaderLabels();
         syncRiwayatHeaderGrid();
@@ -694,18 +769,7 @@ public class StrukTableController extends BaseTableController {
         if ("KASIR".equalsIgnoreCase(LoginController.activeRole)
                 && "TRANSAKSI".equalsIgnoreCase(currentViewMode)
                 && transaksiPane != null && transaksiPane.getScene() != null) {
-            List<CustomerDisplayWindow.DisplayCartItem> displayItems = new ArrayList<>();
-            for (CartEntry entry : keranjangEntries) {
-                String displayNama = entry.isVoucher
-                        ? entry.menu.getNama() + " (Voucher: " + entry.kodeVoucher + ")"
-                        : entry.menu.getNama();
-                double hargaSatuan = entry.isVoucher ? 0 : entry.menu.getHarga();
-                double subtotal = hargaSatuan * entry.qty;
-                displayItems.add(new CustomerDisplayWindow.DisplayCartItem(
-                        displayNama, hargaSatuan, entry.qty, subtotal, entry.isVoucher));
-            }
-            CustomerDisplayWindow.updateCart(displayItems, totalItems, totalHarga);
-            CustomerDisplayWindow.updateCustomerName(namaPelangganField != null ? namaPelangganField.getText() : "");
+            syncCustomerDisplay(totalItems, totalHarga);
         }
     }
 
@@ -780,6 +844,42 @@ public class StrukTableController extends BaseTableController {
         keranjangEntries.clear();
         voucherDiklaimList.clear();
         renderKeranjangRows();
+    }
+
+    private void resetDataPelanggan() {
+        activeMember = null;
+        if (isMemberCheckBox != null) {
+            isMemberCheckBox.setSelected(false);
+        }
+        if (idMemberField != null) {
+            idMemberField.clear();
+            idMemberField.setDisable(true);
+        }
+        if (cariMemberBtn != null) {
+            cariMemberBtn.setDisable(true);
+        }
+        if (namaPelangganField != null) {
+            namaPelangganField.setEditable(true);
+            namaPelangganField.clear();
+        }
+        if (dineInRadio != null) {
+            dineInRadio.setSelected(false);
+        }
+        if (takeawayRadio != null) {
+            takeawayRadio.setSelected(false);
+        }
+        if (noMejaField != null) {
+            noMejaField.clear();
+            noMejaField.setDisable(true);
+            noMejaField.setPromptText("Pilih Dine In / Takeaway");
+        }
+        if (kodeVoucherField != null) {
+            kodeVoucherField.clear();
+        }
+        if (lblInfoMember != null) {
+            UiHelper.setSingleStyleClass(lblInfoMember, "badge-neutral", MEMBER_INFO_CLASSES);
+            lblInfoMember.setText("Status: Pelanggan Umum (Non-Member)");
+        }
     }
 
     @FXML
@@ -864,32 +964,13 @@ public class StrukTableController extends BaseTableController {
         }
 
         try {
-            strukDAO.simpanStruk(strukBaru);
-            for (String kodeVcr : voucherDiklaimList) {
-                voucherDAO.tandaiVoucherTerpakai(kodeVcr);
-            }
-
-            if (activeMember != null) {
-                Pelanggan updatedMember = personDAO.cariMember(activeMember.getIdPelanggan());
-                if (updatedMember != null) {
-                    activeMember = updatedMember;
-                    UiHelper.setSingleStyleClass(lblInfoMember, "badge-success", MEMBER_INFO_CLASSES);
-                    lblInfoMember.setText("✔ Member: " + activeMember.getNama() + " | Poin Baru: "
-                            + UiHelper.formatNumber(activeMember.getPoin()) + " Poin");
-                }
-            }
+            strukDAO.simpanStruk(strukBaru, voucherDiklaimList);
 
             keranjangEntries.clear();
             voucherDiklaimList.clear();
+            resetDataPelanggan();
             renderKeranjangRows();
             CustomerDisplayWindow.showPaymentSuccess(strukBaru.getIdTransaksi(), strukBaru.getTotalHarga());
-
-            if (dineInRadio != null) {
-                dineInRadio.setSelected(false);
-            }
-            if (takeawayRadio != null) {
-                takeawayRadio.setSelected(false);
-            }
 
             Scene activeScene = getActiveScene();
             List<String> stylesheets = activeScene != null ? activeScene.getStylesheets() : null;
@@ -920,8 +1001,10 @@ public class StrukTableController extends BaseTableController {
         Label titleLbl = new Label("MENUNGGU PEMBAYARAN QRIS");
         titleLbl.getStyleClass().add("dialog-title");
 
-        Label subLbl = new Label(
-                "Kode QRIS sedang ditampilkan pada layar pelanggan\nKonfirmasi setelah pembayaran masuk");
+        String subText = CustomerDisplayWindow.isOpen()
+                ? "Kode QRIS sedang ditampilkan pada layar pelanggan\nKonfirmasi setelah pembayaran masuk"
+                : "Layar pelanggan sedang dinonaktifkan\nKonfirmasi setelah pembayaran QRIS masuk";
+        Label subLbl = new Label(subText);
         subLbl.setWrapText(true);
         subLbl.setAlignment(Pos.CENTER);
         subLbl.getStyleClass().add("dialog-subtitle");
@@ -950,7 +1033,9 @@ public class StrukTableController extends BaseTableController {
             dialog.close();
         });
 
-        Button btnKonfirmasi = new Button("✔ Pembayaran Diterima");
+        Button btnKonfirmasi = new Button("Pembayaran Diterima");
+        btnKonfirmasi.setGraphic(UiHelper.createSvgIcon(UiHelper.CHECK_ICON_PATH, 0.68, "btn-icon-light"));
+        btnKonfirmasi.setGraphicTextGap(6.0);
         btnKonfirmasi.getStyleClass().add("btn-success");
         btnKonfirmasi.setPrefHeight(38.0);
         btnKonfirmasi.setMaxWidth(Double.MAX_VALUE);
@@ -1126,7 +1211,9 @@ public class StrukTableController extends BaseTableController {
         UiHelper.setSingleStyleClass(totalLbl, "badge-success", STATUS_BADGE_CLASSES);
         Label pesananLbl = UiHelper.createReadOnlyLabel(formattedPesanan, false);
 
-        Button btnCetak = new Button("🖨 Lihat & Cetak");
+        Button btnCetak = new Button("Lihat & Cetak");
+        btnCetak.setGraphic(UiHelper.createSvgIcon(UiHelper.PRINTER_ICON_PATH, 0.62, "btn-icon-accent"));
+        btnCetak.setGraphicTextGap(6.0);
         btnCetak.getStyleClass().add("add-paket-item-btn");
         btnCetak.setMaxWidth(Double.MAX_VALUE);
         btnCetak.setOnAction(e -> {
@@ -1200,10 +1287,10 @@ public class StrukTableController extends BaseTableController {
 
             Label kasirLbl = UiHelper.createReadOnlyLabel(kasir, true);
 
-            Button btnPanggil = new Button("🔊 Panggil");
+            Button btnPanggil = new Button("Panggil");
             btnPanggil.setMaxWidth(Double.MAX_VALUE);
             btnPanggil.setMinWidth(Region.USE_PREF_SIZE);
-            VoiceAnnouncementService.applyIdleStyle(btnPanggil);
+            VoiceAnnouncementService.bindButton(idTrx, btnPanggil);
             btnPanggil.setDisable(sudahDiambilAwal);
             btnPanggil.setOnAction(e -> VoiceAnnouncementService.panggilPesanan(s, btnPanggil));
 
@@ -1211,6 +1298,9 @@ public class StrukTableController extends BaseTableController {
             cbDiambil.setSelected(sudahDiambilAwal);
             cbDiambil.selectedProperty().addListener((obs, oldVal, newVal) -> {
                 btnPanggil.setDisable(newVal);
+                if (newVal) {
+                    VoiceAnnouncementService.batalkanAntrean(idTrx);
+                }
                 s.setSudahDiambil(newVal);
                 updateStrukDiambilAsync(idTrx, newVal);
             });

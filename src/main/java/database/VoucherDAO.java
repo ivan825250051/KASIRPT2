@@ -165,10 +165,13 @@ public class VoucherDAO extends BaseDAO {
 
     public void tandaiVoucherTerpakai(String kodeVoucher) throws SQLException {
         executeUpdate(conn -> {
-            String sql = "UPDATE public.voucher SET is_used = true WHERE UPPER(kode_voucher) = UPPER(?)";
+            String sql = "UPDATE public.voucher SET is_used = true "
+                    + "WHERE UPPER(kode_voucher) = UPPER(?) AND COALESCE(is_used, false) = false";
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, kodeVoucher.trim());
-                pstmt.executeUpdate();
+                if (pstmt.executeUpdate() == 0) {
+                    throw new SQLException("Voucher " + kodeVoucher.trim() + " sudah digunakan atau tidak valid!");
+                }
             }
         });
     }

@@ -1,5 +1,6 @@
 package main.java.database;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -122,12 +123,47 @@ public class MenuDAO extends BaseDAO {
     }
 
     public void deleteMenu(String id) throws SQLException {
-        executeUpdate(conn -> {
+        executeInTransaction(conn -> {
+            List<String> paketTerkait = findPaketUsingMenu(conn, id);
+            if (!paketTerkait.isEmpty()) {
+                throw new SQLException("Menu " + id + " tidak dapat dihapus karena masih digunakan pada Menu Paket: "
+                        + String.join(", ", paketTerkait));
+            }
             try (PreparedStatement pstmt = conn.prepareStatement("DELETE FROM public.menu WHERE id = ?")) {
                 pstmt.setString(1, id);
                 pstmt.executeUpdate();
             }
         });
+    }
+
+    private List<String> findPaketUsingMenu(Connection conn, String idMenu) throws SQLException {
+        List<String> paketTerkait = new ArrayList<>();
+        if (idMenu == null || idMenu.trim().isEmpty()) {
+            return paketTerkait;
+        }
+        String targetId = idMenu.trim().toUpperCase();
+        String sql = "SELECT m.id, m.nama, mp.daftar_menu "
+                + "FROM public.menu_paket mp "
+                + "JOIN public.menu m ON mp.id_menu = m.id "
+                + "WHERE UPPER(m.id) <> ?";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, targetId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    String daftar = rs.getString("daftar_menu");
+                    if (daftar == null || daftar.trim().isEmpty()) {
+                        continue;
+                    }
+                    for (String token : daftar.split("[;,]")) {
+                        if (targetId.equals(token.trim().toUpperCase())) {
+                            paketTerkait.add(rs.getString("id") + " (" + rs.getString("nama") + ")");
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return paketTerkait;
     }
 
     private Menu mapMenu(ResultSet rs) throws SQLException {

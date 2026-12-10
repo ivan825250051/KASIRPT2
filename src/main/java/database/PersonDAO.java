@@ -55,7 +55,9 @@ public class PersonDAO extends BaseDAO {
 
     public Kasir verifikasiLogin(String usernameInput, String passwordInput) throws SQLException {
         return executeQuery(conn -> {
-            String sql = "SELECT username, password, status_login, is_pengelola "
+            Kasir kasir = null;
+            boolean alreadyOnline = false;
+            String sql = "SELECT username, password, COALESCE(status_login, false) AS status_login, is_pengelola "
                     + "FROM public.kasir WHERE LOWER(username) = LOWER(?)";
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, usernameInput.trim());
@@ -63,35 +65,46 @@ public class PersonDAO extends BaseDAO {
                     if (rs.next()) {
                         String dbPass = rs.getString("password");
                         if (PasswordHelper.verify(passwordInput.trim(), dbPass)) {
-                            Kasir k = new Kasir(
+                            alreadyOnline = rs.getBoolean("status_login");
+                            kasir = new Kasir(
                                     rs.getString("username"),
                                     dbPass,
                                     true,
                                     rs.getBoolean("is_pengelola"));
-                            k.prosesLogin();
-                            updateStatusLoginKasir(k.getUsername(), true);
-                            return k;
+                            kasir.prosesLogin();
                         }
                     }
                 }
             }
-            return null;
+            if (kasir != null) {
+                if (alreadyOnline) {
+                    throw new IllegalStateException(
+                            "Akun '" + kasir.getUsername() + "' sedang aktif di perangkat lain!");
+                }
+                String updateSql = "UPDATE public.kasir SET status_login = true "
+                        + "WHERE LOWER(username) = LOWER(?) AND COALESCE(status_login, false) = false";
+                try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
+                    updateStmt.setString(1, kasir.getUsername().trim());
+                    if (updateStmt.executeUpdate() == 0) {
+                        throw new IllegalStateException(
+                                "Akun '" + kasir.getUsername() + "' sedang aktif di perangkat lain!");
+                    }
+                }
+            }
+            return kasir;
         });
     }
 
     public boolean verifikasiPengelola(String usernamePengelola, String passwordPengelola) throws SQLException {
         return executeQuery(conn -> {
-            String sql = "SELECT username, password, is_pengelola "
+            String sql = "SELECT password "
                     + "FROM public.kasir WHERE LOWER(username) = LOWER(?) AND is_pengelola = true";
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, usernamePengelola.trim());
                 try (ResultSet rs = pstmt.executeQuery()) {
                     if (rs.next()) {
                         String dbPass = rs.getString("password");
-                        if (PasswordHelper.verify(passwordPengelola.trim(), dbPass)) {
-                            updateStatusLoginKasir(rs.getString("username"), true);
-                            return true;
-                        }
+                        return PasswordHelper.verify(passwordPengelola.trim(), dbPass);
                     }
                 }
             }

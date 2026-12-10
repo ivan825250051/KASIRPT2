@@ -1,7 +1,11 @@
 package main.java.view;
 
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.HPos;
@@ -29,6 +33,7 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import main.java.util.ResourceHelper;
 import main.java.util.ThemeManager;
@@ -69,23 +74,91 @@ public class CustomerDisplayWindow {
 
     private static PauseTransition successResetTimer;
     private static boolean allowClose = false;
+    private static final List<WeakReference<Consumer<Boolean>>> STATE_LISTENERS = new ArrayList<>();
 
     private CustomerDisplayWindow() {
     }
 
+    public static boolean isOpen() {
+        return stage != null && stage.isShowing();
+    }
+
+    public static void addStateListener(Consumer<Boolean> listener) {
+        if (listener == null) {
+            return;
+        }
+        synchronized (STATE_LISTENERS) {
+            Iterator<WeakReference<Consumer<Boolean>>> it = STATE_LISTENERS.iterator();
+            boolean exists = false;
+            while (it.hasNext()) {
+                Consumer<Boolean> existing = it.next().get();
+                if (existing == null) {
+                    it.remove();
+                } else if (existing == listener) {
+                    exists = true;
+                }
+            }
+            if (!exists) {
+                STATE_LISTENERS.add(new WeakReference<>(listener));
+            }
+        }
+        boolean openNow = isOpen();
+        runOnFxThread(() -> listener.accept(openNow));
+    }
+
+    public static void setStateListener(Consumer<Boolean> listener) {
+        addStateListener(listener);
+    }
+
+    private static void notifyStateChanged(boolean open) {
+        List<Consumer<Boolean>> snapshot = new ArrayList<>();
+        synchronized (STATE_LISTENERS) {
+            Iterator<WeakReference<Consumer<Boolean>>> it = STATE_LISTENERS.iterator();
+            while (it.hasNext()) {
+                Consumer<Boolean> listener = it.next().get();
+                if (listener == null) {
+                    it.remove();
+                } else {
+                    snapshot.add(listener);
+                }
+            }
+        }
+        if (!snapshot.isEmpty()) {
+            runOnFxThread(() -> {
+                for (Consumer<Boolean> listener : snapshot) {
+                    listener.accept(open);
+                }
+            });
+        }
+    }
+
     public static void open() {
         runOnFxThread(() -> {
+            boolean hasSecondScreen = Screen.getScreens().size() > 1;
+            Stage cashierStage = findCashierStage(stage);
+
             if (stage != null && stage.isShowing()) {
-                stage.toFront();
+                positionWindowOnTargetScreen(stage, cashierStage);
+                stage.setFullScreen(true);
+                if (hasSecondScreen) {
+                    stage.toFront();
+                    if (cashierStage != null && cashierStage.isShowing()) {
+                        cashierStage.requestFocus();
+                    }
+                } else {
+                    keepBehindCashier(stage, cashierStage);
+                }
+                notifyStateChanged(true);
                 return;
             }
 
             stage = new Stage();
-            stage.setTitle("Rock Pizza - Layar Pelanggan");
+            Stage currentStage = stage;
+            currentStage.setTitle("Rock Pizza - Layar Pelanggan");
 
             try (InputStream iconStream = ResourceHelper.openResourceStream("/resources/logo.png")) {
                 if (iconStream != null) {
-                    stage.getIcons().add(new Image(iconStream));
+                    currentStage.getIcons().add(new Image(iconStream));
                 }
             } catch (Exception ignored) {
             }
@@ -113,14 +186,37 @@ public class CustomerDisplayWindow {
             ThemeManager.registerScene(scene);
 
             allowClose = false;
-            stage.setScene(scene);
-            positionWindowOnTargetScreen(stage);
-            stage.setOnCloseRequest(e -> {
+            currentStage.setScene(scene);
+            positionWindowOnTargetScreen(currentStage, cashierStage);
+            currentStage.setFullScreenExitHint("");
+            currentStage.setOnCloseRequest(e -> {
                 if (!allowClose) {
                     e.consume();
                 }
             });
-            stage.show();
+            currentStage.setOnHidden(e -> {
+                if (stage == currentStage) {
+                    cleanupReferences();
+                    notifyStateChanged(false);
+                }
+            });
+            currentStage.setFullScreen(true);
+            currentStage.show();
+
+            if (hasSecondScreen) {
+                currentStage.toFront();
+                if (cashierStage != null && cashierStage.isShowing()) {
+                    Platform.runLater(() -> {
+                        if (cashierStage.isShowing()) {
+                            cashierStage.requestFocus();
+                        }
+                    });
+                }
+            } else {
+                keepBehindCashier(currentStage, cashierStage);
+            }
+
+            notifyStateChanged(true);
         });
     }
 
@@ -128,16 +224,19 @@ public class CustomerDisplayWindow {
         runOnFxThread(() -> {
             stopSuccessTimer();
             allowClose = true;
-            if (stage != null) {
-                stage.close();
-            }
+            Stage closingStage = stage;
             cleanupReferences();
+            if (closingStage != null) {
+                closingStage.setFullScreen(false);
+                closingStage.close();
+            }
+            notifyStateChanged(false);
         });
     }
 
     public static void updateCart(List<DisplayCartItem> items, int totalItems, double totalHarga) {
         runOnFxThread(() -> {
-            if (stage == null || cartListContainer == null) {
+            if (stage == null || !stage.isShowing() || cartListContainer == null) {
                 return;
             }
 
@@ -167,7 +266,7 @@ public class CustomerDisplayWindow {
 
     public static void updateCustomerName(String namaPelanggan) {
         runOnFxThread(() -> {
-            if (stage == null || lblNamaPelanggan == null) {
+            if (stage == null || !stage.isShowing() || lblNamaPelanggan == null) {
                 return;
             }
             String cleanName = namaPelanggan != null ? namaPelanggan.trim() : "";
@@ -231,6 +330,79 @@ public class CustomerDisplayWindow {
             });
             successResetTimer.playFromStart();
         });
+    }
+
+    private static Stage findCashierStage(Stage exclude) {
+        Stage fallback = null;
+        for (Window w : Window.getWindows()) {
+            if (w instanceof Stage && w != exclude && w.isShowing()) {
+                Stage s = (Stage) w;
+                String title = s.getTitle();
+                if (title != null && title.startsWith("Aplikasi Rock Pizza")) {
+                    return s;
+                }
+                if (fallback == null) {
+                    fallback = s;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private static void keepBehindCashier(Stage customerStage, Stage cashierStage) {
+        sendBehindNow(customerStage, cashierStage);
+        Platform.runLater(() -> sendBehindNow(customerStage, cashierStage));
+
+        PauseTransition settleDelay = new PauseTransition(Duration.millis(120));
+        settleDelay.setOnFinished(e -> sendBehindNow(customerStage, cashierStage));
+        settleDelay.play();
+    }
+
+    private static void sendBehindNow(Stage customerStage, Stage cashierStage) {
+        if (customerStage == null || !customerStage.isShowing()) {
+            return;
+        }
+        Stage targetCashier = (cashierStage != null && cashierStage.isShowing())
+                ? cashierStage
+                : findCashierStage(customerStage);
+        customerStage.toBack();
+        if (targetCashier != null && targetCashier.isShowing()) {
+            targetCashier.toFront();
+            targetCashier.requestFocus();
+        }
+    }
+
+    private static Screen resolveTargetScreen(Stage cashierStage) {
+        List<Screen> screens = Screen.getScreens();
+        if (screens.size() <= 1) {
+            return Screen.getPrimary();
+        }
+
+        Screen cashierScreen = Screen.getPrimary();
+        if (cashierStage != null && cashierStage.isShowing()) {
+            double cx = cashierStage.getX() + Math.max(1.0, cashierStage.getWidth()) / 2.0;
+            double cy = cashierStage.getY() + Math.max(1.0, cashierStage.getHeight()) / 2.0;
+            List<Screen> matched = Screen.getScreensForRectangle(cx, cy, 1.0, 1.0);
+            if (!matched.isEmpty()) {
+                cashierScreen = matched.get(0);
+            }
+        }
+
+        for (Screen s : screens) {
+            if (!s.equals(cashierScreen)) {
+                return s;
+            }
+        }
+        return screens.get(1);
+    }
+
+    private static void positionWindowOnTargetScreen(Stage targetStage, Stage cashierStage) {
+        Screen targetScreen = resolveTargetScreen(cashierStage);
+        Rectangle2D bounds = targetScreen.getBounds();
+        targetStage.setX(bounds.getMinX());
+        targetStage.setY(bounds.getMinY());
+        targetStage.setWidth(bounds.getWidth());
+        targetStage.setHeight(bounds.getHeight());
     }
 
     private static Label createEmptyCartLabel() {
@@ -566,26 +738,6 @@ public class CustomerDisplayWindow {
         if (pane != null) {
             pane.setVisible(visible);
             pane.setManaged(visible);
-        }
-    }
-
-    private static void positionWindowOnTargetScreen(Stage targetStage) {
-        List<Screen> screens = Screen.getScreens();
-        if (screens.size() > 1) {
-            Rectangle2D bounds = screens.get(1).getVisualBounds();
-            targetStage.setX(bounds.getMinX());
-            targetStage.setY(bounds.getMinY());
-            targetStage.setWidth(bounds.getWidth());
-            targetStage.setHeight(bounds.getHeight());
-            targetStage.setMaximized(true);
-        } else {
-            Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
-            double w = Math.min(1040.0, bounds.getWidth() * 0.82);
-            double h = Math.min(640.0, bounds.getHeight() * 0.82);
-            targetStage.setWidth(w);
-            targetStage.setHeight(h);
-            targetStage.setX(bounds.getMinX() + (bounds.getWidth() - w) / 2.0 + 30.0);
-            targetStage.setY(bounds.getMinY() + (bounds.getHeight() - h) / 2.0 + 30.0);
         }
     }
 

@@ -26,7 +26,6 @@ public class UndoBackupDAO extends BaseDAO {
         private int mbrAkumulasi;
 
         private String ksrPassword;
-        private boolean ksrStatusLogin;
         private boolean ksrIsPengelola;
 
         private String vcrIdMenu;
@@ -112,13 +111,12 @@ public class UndoBackupDAO extends BaseDAO {
                     }
                 } else if ("KASIR".equals(category)) {
                     try (PreparedStatement ps = conn.prepareStatement(
-                            "SELECT password, status_login, is_pengelola FROM public.kasir WHERE username = ?")) {
+                            "SELECT password, is_pengelola FROM public.kasir WHERE username = ?")) {
                         ps.setString(1, b.key);
                         try (ResultSet rs = ps.executeQuery()) {
                             if (rs.next()) {
                                 b.existedInDb = true;
                                 b.ksrPassword = rs.getString("password");
-                                b.ksrStatusLogin = rs.getBoolean("status_login");
                                 b.ksrIsPengelola = rs.getBoolean("is_pengelola");
                             }
                         }
@@ -232,7 +230,7 @@ public class UndoBackupDAO extends BaseDAO {
                             "INSERT INTO public.kasir (username, password, status_login, is_pengelola) VALUES (?, ?, ?, ?) ON CONFLICT (username) DO NOTHING")) {
                         ps.setString(1, b.key);
                         ps.setString(2, b.ksrPassword);
-                        ps.setBoolean(3, b.ksrStatusLogin);
+                        ps.setBoolean(3, false);
                         ps.setBoolean(4, b.ksrIsPengelola);
                         ps.executeUpdate();
                     }

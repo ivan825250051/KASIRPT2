@@ -13,21 +13,27 @@ import javax.imageio.ImageIO;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
 public final class WebcamScannerService {
+
+    private static final double CAMERA_PREVIEW_WIDTH = 460.0;
+    private static final double CAMERA_PREVIEW_HEIGHT = 260.0;
 
     private static final String[] STATUS_CLASSES = {
             "status-info-label", "status-success-label", "status-error-label"
@@ -54,16 +60,31 @@ public final class WebcamScannerService {
         UiHelper.setSingleStyleClass(statusScanLbl, "status-info-label", STATUS_CLASSES);
 
         ImageView cameraView = new ImageView();
-        cameraView.setFitWidth(420.0);
-        cameraView.setFitHeight(260.0);
+        cameraView.setSmooth(true);
+        cameraView.setFitWidth(CAMERA_PREVIEW_WIDTH);
+        cameraView.setFitHeight(CAMERA_PREVIEW_HEIGHT);
         cameraView.setPreserveRatio(true);
 
-        VBox cameraBox = new VBox(cameraView);
+        StackPane previewViewport = new StackPane(cameraView);
+        previewViewport.setAlignment(Pos.CENTER);
+        previewViewport.setMinSize(CAMERA_PREVIEW_WIDTH, CAMERA_PREVIEW_HEIGHT);
+        previewViewport.setPrefSize(CAMERA_PREVIEW_WIDTH, CAMERA_PREVIEW_HEIGHT);
+        previewViewport.setMaxSize(CAMERA_PREVIEW_WIDTH, CAMERA_PREVIEW_HEIGHT);
+
+        Rectangle clipRect = new Rectangle(CAMERA_PREVIEW_WIDTH, CAMERA_PREVIEW_HEIGHT);
+        clipRect.setArcWidth(18.0);
+        clipRect.setArcHeight(18.0);
+        previewViewport.setClip(clipRect);
+
+        StackPane cameraBox = new StackPane(previewViewport);
         cameraBox.setAlignment(Pos.CENTER);
-        cameraBox.setPrefSize(440.0, 275.0);
+        cameraBox.setPadding(Insets.EMPTY);
+        cameraBox.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         cameraBox.getStyleClass().add("camera-preview-box");
 
-        Button btnPilihFile = new Button("📂 Pilih Gambar Barcode (.PNG)");
+        Button btnPilihFile = new Button("Pilih Gambar Barcode (.PNG)");
+        btnPilihFile.setGraphic(UiHelper.createSvgIcon(UiHelper.FOLDER_ICON_PATH, 0.65, "btn-icon-light"));
+        btnPilihFile.setGraphicTextGap(6.0);
         btnPilihFile.getStyleClass().add("btn-success");
         btnPilihFile.setPrefHeight(36.0);
         btnPilihFile.setOnAction(e -> {
@@ -75,6 +96,10 @@ public final class WebcamScannerService {
             if (selected != null) {
                 try {
                     BufferedImage img = ImageIO.read(selected);
+                    cameraView.setViewport(null);
+                    cameraView.setPreserveRatio(true);
+                    cameraView.setFitWidth(CAMERA_PREVIEW_WIDTH - 16.0);
+                    cameraView.setFitHeight(CAMERA_PREVIEW_HEIGHT - 16.0);
                     cameraView.setImage(new Image(selected.toURI().toString()));
 
                     String decoded = Code39BarcodeUtil.decodeVoucherCodeFromImage(img);
@@ -97,7 +122,9 @@ public final class WebcamScannerService {
             }
         });
 
-        Button btnAktifkanCam = new Button("📷 Aktifkan Kamera");
+        Button btnAktifkanCam = new Button("Aktifkan Kamera");
+        btnAktifkanCam.setGraphic(UiHelper.createSvgIcon(UiHelper.CAMERA_ICON_PATH, 0.65, "btn-icon-accent"));
+        btnAktifkanCam.setGraphicTextGap(6.0);
         btnAktifkanCam.getStyleClass().add("add-paket-item-btn");
         btnAktifkanCam.setPrefHeight(36.0);
         btnAktifkanCam.setStyle("-fx-font-size: 12px; -fx-padding: 6 12 6 12;");
@@ -154,6 +181,39 @@ public final class WebcamScannerService {
         scanStage.showAndWait();
     }
 
+    private static void applyCoverCameraFrame(ImageView view, Image img) {
+        double imgW = img.getWidth();
+        double imgH = img.getHeight();
+        if (imgW <= 0 || imgH <= 0) {
+            return;
+        }
+        double boxRatio = CAMERA_PREVIEW_WIDTH / CAMERA_PREVIEW_HEIGHT;
+        double imgRatio = imgW / imgH;
+
+        double cropW;
+        double cropH;
+        double cropX;
+        double cropY;
+
+        if (imgRatio > boxRatio) {
+            cropH = imgH;
+            cropW = imgH * boxRatio;
+            cropX = (imgW - cropW) / 2.0;
+            cropY = 0.0;
+        } else {
+            cropW = imgW;
+            cropH = imgW / boxRatio;
+            cropX = 0.0;
+            cropY = (imgH - cropH) / 2.0;
+        }
+
+        view.setPreserveRatio(false);
+        view.setViewport(new Rectangle2D(cropX, cropY, cropW, cropH));
+        view.setFitWidth(CAMERA_PREVIEW_WIDTH);
+        view.setFitHeight(CAMERA_PREVIEW_HEIGHT);
+        view.setImage(img);
+    }
+
     private static boolean requestCameraPermission(Window owner) {
         AtomicBoolean diizinkan = new AtomicBoolean(false);
         Stage dialog = UiHelper.createTransparentModalStage(owner, "Izin Akses Kamera");
@@ -192,7 +252,9 @@ public final class WebcamScannerService {
             dialog.close();
         });
 
-        Button btnIzinkan = new Button("📷 Izinkan Kamera");
+        Button btnIzinkan = new Button("Izinkan Kamera");
+        btnIzinkan.setGraphic(UiHelper.createSvgIcon(UiHelper.CAMERA_ICON_PATH, 0.68, "btn-icon-light"));
+        btnIzinkan.setGraphicTextGap(6.0);
         btnIzinkan.setPrefHeight(38.0);
         btnIzinkan.setMaxWidth(Double.MAX_VALUE);
         btnIzinkan.getStyleClass().add("btn-info");
@@ -265,14 +327,14 @@ public final class WebcamScannerService {
                                 Platform.runLater(() -> {
                                     UiHelper.setSingleStyleClass(statusLbl, "status-success-label", STATUS_CLASSES);
                                     statusLbl.setText(
-                                            "📷 Kamera laptop aktif! Arahkan barcode voucher ke tengah kamera...");
+                                            "Kamera laptop aktif! Arahkan barcode voucher ke tengah kamera...");
                                 });
                             }
 
                             if (frameUpdating.compareAndSet(false, true)) {
                                 Image fxImg = new Image(new ByteArrayInputStream(jpgBytes));
                                 Platform.runLater(() -> {
-                                    cameraView.setImage(fxImg);
+                                    applyCoverCameraFrame(cameraView, fxImg);
                                     frameUpdating.set(false);
                                 });
                             }

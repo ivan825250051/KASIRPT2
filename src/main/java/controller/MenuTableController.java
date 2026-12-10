@@ -200,6 +200,7 @@ public class MenuTableController extends BaseTableController {
         ComboBox<String> tipeBox = new ComboBox<>(FXCollections.observableArrayList("Satuan", "Paket"));
         tipeBox.setMaxWidth(Double.MAX_VALUE);
         tipeBox.getStyleClass().add("menu-input");
+        UiHelper.configureDownwardDropdown(tipeBox);
 
         TextField idField = createReadOnlyTextField("", false);
 
@@ -225,6 +226,7 @@ public class MenuTableController extends BaseTableController {
         kategoriBox.setPrefWidth(240.0);
         kategoriBox.setMaxWidth(Double.MAX_VALUE);
         kategoriBox.getStyleClass().add("menu-input");
+        UiHelper.configureDownwardDropdown(kategoriBox);
         UiHelper.applyPlaceholderCell(kategoriBox, "-- Pilih Kategori");
 
         VBox paketItemsContainer = new VBox(5.0);
@@ -343,6 +345,7 @@ public class MenuTableController extends BaseTableController {
         ComboBox<String> combo = new ComboBox<>(satuanOptions);
         combo.setMaxWidth(Double.MAX_VALUE);
         combo.getStyleClass().add("menu-input");
+        UiHelper.configureDownwardDropdown(combo);
         UiHelper.applyPlaceholderCell(combo, "-- Pilih Isi Paket");
         HBox.setHgrow(combo, Priority.ALWAYS);
 
@@ -374,7 +377,53 @@ public class MenuTableController extends BaseTableController {
         item.paketItemsContainer.getChildren().add(itemRow);
     }
 
+    private List<String> findPaketUsingMenuInUi(MenuRowItem targetItem, String targetId) {
+        List<String> paketTerkait = new ArrayList<>();
+        if (targetId == null || targetId.trim().isEmpty()) {
+            return paketTerkait;
+        }
+        String upperTarget = targetId.trim().toUpperCase();
+        for (MenuRowItem row : rowItems) {
+            if (row == targetItem) {
+                continue;
+            }
+            String rowId = safeTrim(row.idField.getText());
+            boolean isPaket = "Paket".equals(row.tipeBox.getValue()) || rowId.toUpperCase().startsWith("P");
+            if (!isPaket) {
+                continue;
+            }
+            for (ComboBox<String> combo : row.paketItemCombos) {
+                String val = combo.getValue();
+                if (val == null || val.trim().isEmpty()) {
+                    continue;
+                }
+                String idPart = val.contains(" - ") ? val.split(" - ")[0].trim() : val.trim();
+                if (upperTarget.equals(idPart.toUpperCase())) {
+                    String namaPaket = safeTrim(row.namaField.getText());
+                    paketTerkait.add(rowId + (namaPaket.isEmpty() ? "" : " (" + namaPaket + ")"));
+                    break;
+                }
+            }
+        }
+        return paketTerkait;
+    }
+
     private void handleDeleteRow(MenuRowItem item) {
+        String targetId = (item.originalId != null && !item.originalId.trim().isEmpty())
+                ? item.originalId.trim()
+                : safeTrim(item.idField.getText());
+
+        boolean isPaket = "Paket".equals(item.tipeBox.getValue()) || targetId.toUpperCase().startsWith("P");
+        if (!isPaket && !targetId.isEmpty()) {
+            List<String> paketTerkait = findPaketUsingMenuInUi(item, targetId);
+            if (!paketTerkait.isEmpty()) {
+                showAlert("Gagal Menghapus",
+                        "Menu " + targetId + " tidak dapat dihapus karena masih digunakan pada Menu Paket: "
+                                + String.join(", ", paketTerkait));
+                return;
+            }
+        }
+
         if (item.originalId != null && !item.originalId.trim().isEmpty()) {
             try {
                 menuDAO.deleteMenu(item.originalId);
@@ -384,6 +433,12 @@ public class MenuTableController extends BaseTableController {
                 return;
             }
         }
+
+        if (!isPaket && !targetId.isEmpty()) {
+            String upperPrefix = targetId.toUpperCase() + " -";
+            satuanOptions.removeIf(opt -> opt != null && opt.toUpperCase().startsWith(upperPrefix));
+        }
+
         rowItems.remove(item);
         menuListContainer.getChildren().remove(item.container);
     }

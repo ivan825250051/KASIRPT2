@@ -443,7 +443,12 @@ public class LoginController {
                     setError("Username atau Password salah!");
                 }
             }
+        } catch (IllegalStateException e) {
+            setError(e.getMessage());
         } catch (Exception e) {
+            cleanupActiveKasirSession();
+            activeMember = null;
+            activeRole = "";
             setError("Database Error: " + e.getMessage());
         }
     }
@@ -468,9 +473,6 @@ public class LoginController {
 
     private void bukaDashboard() throws Exception {
         registerAutoLogoutHook();
-        if (activeKasir != null) {
-            PersonDAO.startLogoutWatchdog(activeKasir.getUsername());
-        }
 
         FXMLLoader loader = new FXMLLoader();
         Parent root = ResourceHelper.loadFxml(loader, "/resources/main_window.fxml");
@@ -490,6 +492,10 @@ public class LoginController {
             CustomerDisplayWindow.close();
             cleanupActiveKasirSession();
         });
+
+        if (activeKasir != null) {
+            PersonDAO.startLogoutWatchdog(activeKasir.getUsername());
+        }
     }
 
     private void clearError() {

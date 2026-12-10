@@ -1723,3 +1723,223 @@
 .dark-mode .receipt-total-value {
     -fx-text-fill: #70D465;
 }
+
+.btn-panggil-queued {
+    -fx-background-color: #FFF4E4;
+    -fx-text-fill: #C46818;
+    -fx-border-color: #E08236;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 8 6 8;
+    -fx-cursor: default;
+}
+
+.dark-mode .btn-panggil-queued {
+    -fx-background-color: #382719;
+    -fx-text-fill: #F5A65B;
+    -fx-border-color: #9C5D24;
+}
+
+.btn-panggil .panggil-icon {
+    -fx-fill: #9A520B;
+}
+
+.btn-panggil-active .panggil-icon {
+    -fx-fill: #FFFFFF;
+}
+
+.btn-panggil-queued .panggil-icon {
+    -fx-fill: #C46818;
+}
+
+.dark-mode .btn-panggil .panggil-icon {
+    -fx-fill: #F7C644;
+}
+
+.dark-mode .btn-panggil-active .panggil-icon {
+    -fx-fill: #FFFFFF;
+}
+
+.dark-mode .btn-panggil-queued .panggil-icon {
+    -fx-fill: #F5A65B;
+}
+
+.add-paket-item-btn .btn-icon-accent {
+    -fx-fill: #A84A10;
+}
+
+.dark-mode .add-paket-item-btn .btn-icon-accent {
+    -fx-fill: #F7C644;
+}
+
+.btn-primary .btn-icon-light {
+    -fx-fill: #FFFFFF;
+}
+
+.btn-panggil-queued {
+    -fx-background-color: #FFF4E4;
+    -fx-text-fill: #C46818;
+    -fx-border-color: #E08236;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 8 6 8;
+    -fx-cursor: default;
+}
+
+.dark-mode .btn-panggil-queued {
+    -fx-background-color: #382719;
+    -fx-text-fill: #F5A65B;
+    -fx-border-color: #9C5D24;
+}
+
+.btn-panggil .panggil-icon {
+    -fx-fill: #9A520B;
+}
+
+.btn-panggil-active .panggil-icon {
+    -fx-fill: #FFFFFF;
+}
+
+.btn-panggil-queued .panggil-icon {
+    -fx-fill: #C46818;
+}
+
+.dark-mode .btn-panggil .panggil-icon {
+    -fx-fill: #F7C644;
+}
+
+.dark-mode .btn-panggil-active .panggil-icon {
+    -fx-fill: #FFFFFF;
+}
+
+.dark-mode .btn-panggil-queued .panggil-icon {
+    -fx-fill: #F5A65B;
+}
+
+.btn-icon-light {
+    -fx-fill: #FFFFFF;
+}
+
+.btn-icon-dark {
+    -fx-fill: #3D160A;
+}
+
+.add-paket-item-btn .btn-icon-accent {
+    -fx-fill: #A84A10;
+}
+
+.dark-mode .add-paket-item-btn .btn-icon-accent {
+    -fx-fill: #F7C644;
+}
+
+.theme-toggle-btn .theme-icon {
+    -fx-fill: #5C2412;
+}
+
+.theme-toggle-btn:hover .theme-icon {
+    -fx-fill: #D9321F;
+}
+
+.dark-mode .theme-toggle-btn .theme-icon {
+    -fx-fill: #F7C644;
+}
+
+.sidebar-theme-btn .theme-icon {
+    -fx-fill: #FFF4D6;
+}
+
+.sidebar-theme-btn:hover .theme-icon {
+    -fx-fill: #FFFDF9;
+}
+
+.dark-mode .sidebar-theme-btn .theme-icon {
+    -fx-fill: #FDE3A7;
+}
+
+.dark-mode .sidebar-theme-btn:hover .theme-icon {
+    -fx-fill: #FFFDF9;
+}
+
+.dialog-backdrop {
+    -fx-background-color: rgba(24, 14, 10, 0.42);
+}
+
+.dark-mode.dialog-backdrop {
+    -fx-background-color: rgba(8, 5, 4, 0.58);
+}
+
+.btn-display-on {
+    -fx-background-color: #E6F4E3;
+    -fx-text-fill: #2E7326;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-border-color: #9ED197;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.btn-display-on:hover {
+    -fx-background-color: #D7EDD3;
+    -fx-border-color: #3F8C35;
+}
+
+.btn-display-on .display-toggle-icon {
+    -fx-fill: #2E7326;
+}
+
+.btn-display-off {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #755B4C;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-border-color: #D9C8B4;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.btn-display-off:hover {
+    -fx-background-color: #F4ECE1;
+    -fx-text-fill: #2C1810;
+    -fx-border-color: #C4AE95;
+}
+
+.btn-display-off .display-toggle-icon {
+    -fx-fill: #755B4C;
+}
+
+.dark-mode .btn-display-on {
+    -fx-background-color: #1D351A;
+    -fx-text-fill: #7FE075;
+    -fx-border-color: #386B32;
+}
+
+.dark-mode .btn-display-on:hover {
+    -fx-background-color: #254521;
+    -fx-border-color: #53A848;
+}
+
+.dark-mode .btn-display-on .display-toggle-icon {
+    -fx-fill: #7FE075;
+}
+
+.dark-mode .btn-display-off {
+    -fx-background-color: #2B211C;
+    -fx-text-fill: #BFA999;
+    -fx-border-color: #4F3E35;
+}
+
+.dark-mode .btn-display-off:hover {
+    -fx-background-color: #382B24;
+    -fx-text-fill: #FAF3EA;
+    -fx-border-color: #7A6050;
+}
+
+.dark-mode .btn-display-off .display-toggle-icon {
+    -fx-fill: #BFA999;
+}

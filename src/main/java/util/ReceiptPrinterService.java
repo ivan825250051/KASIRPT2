@@ -67,7 +67,9 @@ public final class ReceiptPrinterService {
         Label statusPrintLbl = new Label("✔ File invoice.html telah diperbarui dan siap dicetak");
         statusPrintLbl.getStyleClass().add("status-success-label");
 
-        Button btnHardwarePrint = new Button("🖨 Cetak");
+        Button btnHardwarePrint = new Button("Cetak");
+        btnHardwarePrint.setGraphic(UiHelper.createSvgIcon(UiHelper.PRINTER_ICON_PATH, 0.65, "btn-icon-light"));
+        btnHardwarePrint.setGraphicTextGap(6.0);
         btnHardwarePrint.getStyleClass().add("btn-primary");
         btnHardwarePrint.setPrefHeight(36.0);
         btnHardwarePrint.setOnAction(e -> {
@@ -97,7 +99,9 @@ public final class ReceiptPrinterService {
             }
         });
 
-        Button btnOpenInvoiceHtml = new Button("🌐 Buka di Browser");
+        Button btnOpenInvoiceHtml = new Button("Buka di Browser");
+        btnOpenInvoiceHtml.setGraphic(UiHelper.createSvgIcon(UiHelper.GLOBE_ICON_PATH, 0.65, "btn-icon-light"));
+        btnOpenInvoiceHtml.setGraphicTextGap(6.0);
         btnOpenInvoiceHtml.getStyleClass().add("btn-success");
         btnOpenInvoiceHtml.setPrefHeight(36.0);
         btnOpenInvoiceHtml.setOnAction(e -> {
@@ -305,6 +309,9 @@ public final class ReceiptPrinterService {
                         + UiHelper.formatNumber(poinBaru) + " Poin</span></div>\n"
                 : "";
 
+        String printerSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>"
+                + "<path d='" + UiHelper.PRINTER_ICON_PATH + "'/></svg>";
+
         String htmlContent = "<!DOCTYPE html>\n"
                 + "<html lang='id'>\n"
                 + "<head>\n"
@@ -313,7 +320,7 @@ public final class ReceiptPrinterService {
                 + "  <style>\n"
                 + "    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #FAF6F0; color: #2C1810; display: flex; flex-direction: column; align-items: center; padding: 28px; margin: 0; }\n"
                 + "    .actions { margin-bottom: 16px; display: flex; gap: 10px; }\n"
-                + "    .btn-print { background: #D9321F; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }\n"
+                + "    .btn-print { background: #D9321F; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }\n"
                 + "    .invoice-card { background: #fff; width: 380px; padding: 24px; border-radius: 14px; border: 1px solid #E4D6C4; box-shadow: 0 4px 20px rgba(61,22,10,0.08); }\n"
                 + "    .brand { text-align: center; border-bottom: 2px dashed #DFCEB8; padding-bottom: 12px; margin-bottom: 12px; }\n"
                 + "    .brand h2 { margin: 0; color: #D9321F; letter-spacing: 1px; }\n"
@@ -332,7 +339,7 @@ public final class ReceiptPrinterService {
                 + "</head>\n"
                 + "<body>\n"
                 + "  <div class='actions'>\n"
-                + "    <button class='btn-print' onclick='window.print()'>🖨 Cetak Struk Sekarang</button>\n"
+                + "    <button class='btn-print' onclick='window.print()'>" + printerSvg + "<span>Cetak Struk Sekarang</span></button>\n"
                 + "  </div>\n"
                 + "  <div class='invoice-card'>\n"
                 + "    <div class='brand'>\n"
