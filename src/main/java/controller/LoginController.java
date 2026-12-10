@@ -21,9 +21,9 @@ import javafx.stage.Stage;
 import main.java.database.PersonDAO;
 import main.java.model.Kasir;
 import main.java.model.Pelanggan;
-import main.java.model.Person;
 import main.java.util.PasswordHelper;
 import main.java.util.ResourceHelper;
+import main.java.util.SessionManager;
 import main.java.util.ThemeManager;
 import main.java.util.UiHelper;
 import main.java.view.CustomerDisplayWindow;
@@ -97,17 +97,10 @@ public class LoginController {
     private Label errorLabel;
 
     private final PersonDAO personDAO = new PersonDAO();
-    public static Kasir activeKasir;
-    public static Pelanggan activeMember;
-    public static String activeRole = "";
 
     private boolean isMemberLogin = false;
     private boolean isRegisterMode = false;
     private static boolean shutdownHookRegistered = false;
-
-    public static Person getActivePerson() {
-        return activeKasir != null ? activeKasir : activeMember;
-    }
 
     @FXML
     public void initialize() {
@@ -425,9 +418,7 @@ public class LoginController {
             if (isMemberLogin) {
                 Pelanggan member = personDAO.verifikasiLoginMember(user, pass);
                 if (member != null) {
-                    activeMember = member;
-                    activeKasir = null;
-                    activeRole = member.getRole();
+                    SessionManager.loginMember(member);
                     bukaDashboard();
                 } else {
                     setError("ID Member atau Password salah!");
@@ -435,9 +426,7 @@ public class LoginController {
             } else {
                 Kasir k = personDAO.verifikasiLogin(user, pass);
                 if (k != null && k.getStatusLogin()) {
-                    activeKasir = k;
-                    activeMember = null;
-                    activeRole = k.getRole();
+                    SessionManager.loginKasir(k);
                     bukaDashboard();
                 } else {
                     setError("Username atau Password salah!");
@@ -447,18 +436,18 @@ public class LoginController {
             setError(e.getMessage());
         } catch (Exception e) {
             cleanupActiveKasirSession();
-            activeMember = null;
-            activeRole = "";
+            SessionManager.clear();
             setError("Database Error: " + e.getMessage());
         }
     }
 
     private void cleanupActiveKasirSession() {
+        Kasir activeKasir = SessionManager.getActiveKasir();
         if (activeKasir != null) {
             try {
                 PersonDAO.stopLogoutWatchdog();
                 personDAO.updateStatusLoginKasir(activeKasir.getUsername(), false);
-                activeKasir = null;
+                SessionManager.clear();
             } catch (Exception ignored) {
             }
         }
@@ -484,7 +473,7 @@ public class LoginController {
         Scene scene = new Scene(root, currentWidth, currentHeight);
         ThemeManager.registerScene(scene);
 
-        stage.setTitle("Aplikasi Rock Pizza - " + activeRole);
+        stage.setTitle("Aplikasi Rock Pizza - " + SessionManager.getActiveRole());
         stage.setScene(scene);
         stage.setMaximized(true);
 
@@ -493,6 +482,7 @@ public class LoginController {
             cleanupActiveKasirSession();
         });
 
+        Kasir activeKasir = SessionManager.getActiveKasir();
         if (activeKasir != null) {
             PersonDAO.startLogoutWatchdog(activeKasir.getUsername());
         }

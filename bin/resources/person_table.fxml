@@ -21,7 +21,7 @@
                 <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
             </padding>
             <children>
-                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <HBox fx:id="memberHeaderBar" alignment="CENTER_LEFT" spacing="12.0">
                     <children>
                         <VBox spacing="2.0">
                             <children>
@@ -31,7 +31,7 @@
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
                         <TextField fx:id="searchMemberField" promptText="Cari nama / ID member..." prefWidth="240.0" styleClass="menu-input"/>
-                        <Button text="+ Tambah Member" onAction="#handleTambahBarisMember" styleClass="btn-success"/>
+                        <Button fx:id="btnTambahMember" text="+ Tambah Member" onAction="#handleTambahBarisMember" styleClass="btn-success"/>
                     </children>
                 </HBox>
 
@@ -71,7 +71,7 @@
                         <Label fx:id="statusMemberLabel" text="" styleClass="status-success-label"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="Refresh" onAction="#refreshMemberList" styleClass="back-btn"/>
-                        <Button text="Update" onAction="#handleUpdateAllMembers" styleClass="btn-warning"/>
+                        <Button fx:id="btnUpdateMembers" text="Update" onAction="#handleUpdateAllMembers" styleClass="btn-warning"/>
                     </children>
                 </HBox>
             </children>
@@ -82,7 +82,7 @@
                 <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
             </padding>
             <children>
-                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <HBox fx:id="kasirHeaderBar" alignment="CENTER_LEFT" spacing="12.0">
                     <children>
                         <VBox spacing="2.0">
                             <children>
@@ -92,7 +92,7 @@
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
                         <TextField fx:id="searchKasirField" promptText="Cari username kasir..." prefWidth="240.0" styleClass="menu-input"/>
-                        <Button text="+ Tambah Kasir" onAction="#handleTambahBarisKasir" styleClass="btn-success"/>
+                        <Button fx:id="btnTambahKasir" text="+ Tambah Kasir" onAction="#handleTambahBarisKasir" styleClass="btn-success"/>
                     </children>
                 </HBox>
 
@@ -126,7 +126,7 @@
                         <Label fx:id="statusKasirLabel" text="" styleClass="status-success-label"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="Refresh" onAction="#refreshKasirList" styleClass="back-btn"/>
-                        <Button text="Update" onAction="#handleUpdateAllKasir" styleClass="btn-warning"/>
+                        <Button fx:id="btnUpdateKasir" text="Update" onAction="#handleUpdateAllKasir" styleClass="btn-warning"/>
                     </children>
                 </HBox>
             </children>

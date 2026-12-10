@@ -1943,3 +1943,54 @@
 .dark-mode .btn-display-off .display-toggle-icon {
     -fx-fill: #BFA999;
 }
+
+.welcome-role-badge {
+    -fx-background-color: #FFF4E4;
+    -fx-text-fill: #A84A10;
+    -fx-font-weight: bold;
+    -fx-font-size: 11.5px;
+    -fx-padding: 5 14 5 14;
+    -fx-background-radius: 20px;
+    -fx-border-color: #F2C794;
+    -fx-border-radius: 20px;
+}
+
+.welcome-title {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2C1810;
+}
+
+.welcome-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #5C4334;
+    -fx-line-spacing: 3px;
+}
+
+.welcome-hint {
+    -fx-background-color: #EFE5D8;
+    -fx-text-fill: #6E5242;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 10px;
+}
+
+.dark-mode .welcome-role-badge {
+    -fx-background-color: #382719;
+    -fx-text-fill: #F7C644;
+    -fx-border-color: #664627;
+}
+
+.dark-mode .welcome-title {
+    -fx-text-fill: #FAF3EA;
+}
+
+.dark-mode .welcome-subtitle {
+    -fx-text-fill: #CBB6A4;
+}
+
+.dark-mode .welcome-hint {
+    -fx-background-color: #241C18;
+    -fx-text-fill: #BFA999;
+}

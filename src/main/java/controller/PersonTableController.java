@@ -26,25 +26,37 @@ public class PersonTableController extends BaseTableController {
     @FXML
     private VBox memberPane;
     @FXML
+    private HBox memberHeaderBar;
+    @FXML
     private VBox kasirPane;
+    @FXML
+    private HBox kasirHeaderBar;
 
     @FXML
     private TextField searchMemberField;
+    @FXML
+    private Button btnTambahMember;
     @FXML
     private ScrollPane memberScrollPane;
     @FXML
     private VBox memberListContainer;
     @FXML
     private Label statusMemberLabel;
+    @FXML
+    private Button btnUpdateMembers;
 
     @FXML
     private TextField searchKasirField;
+    @FXML
+    private Button btnTambahKasir;
     @FXML
     private ScrollPane kasirScrollPane;
     @FXML
     private VBox kasirListContainer;
     @FXML
     private Label statusKasirLabel;
+    @FXML
+    private Button btnUpdateKasir;
 
     private final PersonDAO personDAO = new PersonDAO();
     private final List<MemberRowItem> memberRowItems = new ArrayList<>();
@@ -143,6 +155,57 @@ public class PersonTableController extends BaseTableController {
             int clamped = Math.min(Math.max(0, index), kasirRowItems.size());
             kasirRowItems.add(clamped, (KasirRowItem) rowItem);
         }
+    }
+
+    @Override
+    public PengelolaUndoManager.UndoBinding getUndoBinding() {
+        if (kasirMode) {
+            return new PengelolaUndoManager.UndoBinding(
+                    kasirPane, kasirHeaderBar, searchKasirField, kasirListContainer,
+                    btnTambahKasir, btnUpdateKasir, "KASIR");
+        }
+        return new PengelolaUndoManager.UndoBinding(
+                memberPane, memberHeaderBar, searchMemberField, memberListContainer,
+                btnTambahMember, btnUpdateMembers, "MEMBER");
+    }
+
+    @Override
+    public PengelolaUndoManager.DeleteItemInfo buildDeleteItemInfo(GridPane targetGrid) {
+        Object found = findRowItemByGrid(targetGrid);
+        if (found instanceof MemberRowItem) {
+            MemberRowItem row = (MemberRowItem) found;
+            String idMember = safeTrim(row.idField.getText());
+            String primaryKey = (row.originalId != null && !row.originalId.trim().isEmpty())
+                    ? row.originalId.trim()
+                    : idMember;
+            String namaMember = safeTrim(row.namaField.getText());
+            String meja = safeTrim(row.noMejaField.getText());
+            String poin = safeTrim(row.poinField.getText());
+            String labelNama = !namaMember.isEmpty() ? namaMember : "(Member Baru)";
+            String poinFormatted = UiHelper.formatNumericString(poin);
+            String badgeText = "👤  " + labelNama + " (" + idMember + ")"
+                    + (!meja.isEmpty() ? "  •  Meja " + meja : "")
+                    + (!poinFormatted.isEmpty() ? "  •  " + poinFormatted + " Poin" : "");
+            return new PengelolaUndoManager.DeleteItemInfo(
+                    primaryKey,
+                    "Hapus Akun Member?",
+                    badgeText,
+                    "Apakah Anda yakin ingin menghapus akun member tersebut?");
+        }
+        if (found instanceof KasirRowItem) {
+            KasirRowItem row = (KasirRowItem) found;
+            String username = safeTrim(row.usernameField.getText());
+            String primaryKey = (row.originalUsername != null && !row.originalUsername.trim().isEmpty())
+                    ? row.originalUsername.trim()
+                    : username;
+            String labelUser = !username.isEmpty() ? username : "(Kasir Baru)";
+            return new PengelolaUndoManager.DeleteItemInfo(
+                    primaryKey,
+                    "Hapus Akun Kasir?",
+                    "🔑  Username Kasir: " + labelUser,
+                    "Apakah Anda yakin ingin menghapus akun kasir tersebut?");
+        }
+        return null;
     }
 
     @FXML

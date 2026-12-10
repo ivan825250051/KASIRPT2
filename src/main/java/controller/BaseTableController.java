@@ -136,4 +136,12 @@ public abstract class BaseTableController {
 
     public void insertRowItem(int index, Object rowItem) {
     }
+
+    public PengelolaUndoManager.UndoBinding getUndoBinding() {
+        return null;
+    }
+
+    public PengelolaUndoManager.DeleteItemInfo buildDeleteItemInfo(GridPane targetGrid) {
+        return null;
+    }
 }

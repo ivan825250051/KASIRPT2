@@ -19,8 +19,6 @@ import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
@@ -29,7 +27,6 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -49,19 +46,59 @@ public class PengelolaUndoManager {
         void redo();
     }
 
-    private static class DeleteItemInfo {
-        String primaryKey = "";
-        String dialogTitle = "Konfirmasi Hapus Data";
-        String badgeText = "";
-        String messageText = "";
+    public static class UndoBinding {
+        public final Parent targetPane;
+        public final HBox topHeaderBar;
+        public final Node insertBeforeNode;
+        public final VBox listContainer;
+        public final Button addRowButton;
+        public final Button updateButton;
+        public final String category;
+
+        public UndoBinding(
+                Parent targetPane,
+                HBox topHeaderBar,
+                Node insertBeforeNode,
+                VBox listContainer,
+                Button addRowButton,
+                Button updateButton,
+                String category) {
+            this.targetPane = targetPane;
+            this.topHeaderBar = topHeaderBar;
+            this.insertBeforeNode = insertBeforeNode;
+            this.listContainer = listContainer;
+            this.addRowButton = addRowButton;
+            this.updateButton = updateButton;
+            this.category = category;
+        }
     }
 
-    public void attach(Parent rootContent, BaseTableController controller, String category) {
-        Node activePane = findActivePane(rootContent);
-        if (!(activePane instanceof Parent)) {
+    public static class DeleteItemInfo {
+        public final String primaryKey;
+        public final String dialogTitle;
+        public final String badgeText;
+        public final String messageText;
+
+        public DeleteItemInfo(String primaryKey, String dialogTitle, String badgeText, String messageText) {
+            this.primaryKey = primaryKey != null ? primaryKey : "";
+            this.dialogTitle = dialogTitle != null ? dialogTitle : "Konfirmasi Hapus Data";
+            this.badgeText = badgeText != null ? badgeText : "";
+            this.messageText = messageText != null ? messageText : "";
+        }
+    }
+
+    public void attach(BaseTableController controller) {
+        if (controller == null) {
             return;
         }
-        Parent targetPane = (Parent) activePane;
+        UndoBinding binding = controller.getUndoBinding();
+        if (binding == null || binding.targetPane == null || binding.listContainer == null) {
+            return;
+        }
+
+        Parent targetPane = binding.targetPane;
+        VBox listContainer = binding.listContainer;
+        String category = binding.category;
 
         Deque<UndoableAction> undoStack = new ArrayDeque<>();
         Deque<UndoableAction> redoStack = new ArrayDeque<>();
@@ -127,53 +164,31 @@ public class PengelolaUndoManager {
             }
         });
 
-        HBox topHeaderBar = findTopHeaderBarWithSearch(targetPane);
+        HBox topHeaderBar = binding.topHeaderBar;
         if (topHeaderBar != null && topHeaderBar.getProperties().get("undo_redo_injected") == null) {
             topHeaderBar.getProperties().put("undo_redo_injected", Boolean.TRUE);
             HBox historyBox = new HBox(6.0, btnUndo, btnRedo);
             historyBox.setAlignment(Pos.CENTER_LEFT);
 
-            int searchIdx = -1;
-            for (int i = 0; i < topHeaderBar.getChildren().size(); i++) {
-                if (topHeaderBar.getChildren().get(i) instanceof TextField) {
-                    searchIdx = i;
-                    break;
-                }
-            }
-            if (searchIdx >= 0) {
-                topHeaderBar.getChildren().add(searchIdx, historyBox);
+            int insertIdx = binding.insertBeforeNode != null
+                    ? topHeaderBar.getChildren().indexOf(binding.insertBeforeNode)
+                    : -1;
+            if (insertIdx >= 0) {
+                topHeaderBar.getChildren().add(insertIdx, historyBox);
             } else {
                 topHeaderBar.getChildren().add(historyBox);
             }
         }
 
-        VBox listContainer = findListContainerInScrollPane(targetPane);
-        if (listContainer == null) {
-            return;
+        if (binding.addRowButton != null && binding.addRowButton.getProperties().get("add_btn_hooked") == null) {
+            binding.addRowButton.getProperties().put("add_btn_hooked", Boolean.TRUE);
+            hookAddRowButton(binding.addRowButton, listContainer, controller,
+                    undoStack, redoStack, isApplying, updateButtonState);
         }
 
-        if (topHeaderBar != null) {
-            for (Node child : topHeaderBar.getChildren()) {
-                if (child instanceof Button) {
-                    Button b = (Button) child;
-                    String txt = b.getText() != null ? b.getText().trim() : "";
-                    if (txt.startsWith("+") && b.getProperties().get("add_btn_hooked") == null) {
-                        b.getProperties().put("add_btn_hooked", Boolean.TRUE);
-                        hookAddRowButton(b, listContainer, controller, undoStack, redoStack, isApplying, updateButtonState);
-                    }
-                }
-            }
-        }
-
-        for (Node node : collectAllDescendantNodes(targetPane)) {
-            if (node instanceof Button) {
-                Button btn = (Button) node;
-                String txt = btn.getText() != null ? btn.getText().trim() : "";
-                if ("Update".equalsIgnoreCase(txt) && btn.getProperties().get("update_btn_hooked") == null) {
-                    btn.getProperties().put("update_btn_hooked", Boolean.TRUE);
-                    hookUpdateDatabaseButton(btn, undoStack, redoStack, pendingFlushers, updateButtonState);
-                }
-            }
+        if (binding.updateButton != null && binding.updateButton.getProperties().get("update_btn_hooked") == null) {
+            binding.updateButton.getProperties().put("update_btn_hooked", Boolean.TRUE);
+            hookUpdateDatabaseButton(binding.updateButton, undoStack, redoStack, pendingFlushers, updateButtonState);
         }
 
         Runnable scanAndHookRows = () -> {
@@ -257,13 +272,13 @@ public class PengelolaUndoManager {
 
             if (addedGrid != null) {
                 final GridPane targetGrid = addedGrid;
-                final Object rowItemObj = controller != null ? controller.findRowItemByGrid(targetGrid) : null;
+                final Object rowItemObj = controller.findRowItemByGrid(targetGrid);
 
                 undoStack.push(new UndoableAction() {
                     @Override
                     public void undo() {
                         listContainer.getChildren().remove(targetGrid);
-                        if (controller != null && rowItemObj != null) {
+                        if (rowItemObj != null) {
                             controller.removeRowItem(rowItemObj);
                         }
                     }
@@ -273,7 +288,7 @@ public class PengelolaUndoManager {
                         if (!listContainer.getChildren().contains(targetGrid)) {
                             listContainer.getChildren().add(0, targetGrid);
                         }
-                        if (controller != null && rowItemObj != null) {
+                        if (rowItemObj != null) {
                             controller.insertRowItem(0, rowItemObj);
                         }
                     }
@@ -435,7 +450,10 @@ public class PengelolaUndoManager {
         }
 
         trashBtn.setOnAction(event -> {
-            DeleteItemInfo info = extractDeleteItemInfo(rowGrid, category);
+            DeleteItemInfo info = controller.buildDeleteItemInfo(rowGrid);
+            if (info == null) {
+                info = new DeleteItemInfo("", "Konfirmasi Hapus Data", "", "Apakah Anda yakin ingin menghapus data tersebut?");
+            }
             Stage ownerStage = trashBtn.getScene() != null ? (Stage) trashBtn.getScene().getWindow() : null;
             boolean confirmed = UiHelper.showDialog(
                     ownerStage, "DELETE", info.dialogTitle, info.badgeText, info.messageText);
@@ -444,8 +462,8 @@ public class PengelolaUndoManager {
             }
 
             final int vboxIdx = listContainer.getChildren().indexOf(rowGrid);
-            final Object rowItemObj = controller != null ? controller.findRowItemByGrid(rowGrid) : null;
-            final int ctrlIdx = (controller != null && rowItemObj != null) ? controller.indexOfRowItem(rowItemObj) : 0;
+            final Object rowItemObj = controller.findRowItemByGrid(rowGrid);
+            final int ctrlIdx = rowItemObj != null ? controller.indexOfRowItem(rowItemObj) : 0;
             final UndoBackupDAO.RecordBackup dbBackup = undoBackupDAO.captureBeforeDelete(category, info.primaryKey);
 
             originalDeleteHandler.handle(event);
@@ -463,11 +481,11 @@ public class PengelolaUndoManager {
                     if (dbBackup != null && dbBackup.existedInDb()) {
                         undoBackupDAO.restore(dbBackup);
                     }
-                    if ("TRANSAKSI".equals(category) && controller != null) {
+                    if ("TRANSAKSI".equals(category)) {
                         controller.refreshData();
                         return;
                     }
-                    if (controller != null && rowItemObj != null) {
+                    if (rowItemObj != null) {
                         controller.insertRowItem(ctrlIdx, rowItemObj);
                     }
                     if (!listContainer.getChildren().contains(rowGrid)) {
@@ -481,11 +499,11 @@ public class PengelolaUndoManager {
                     if (dbBackup != null && dbBackup.existedInDb()) {
                         undoBackupDAO.delete(dbBackup);
                     }
-                    if ("TRANSAKSI".equals(category) && controller != null) {
+                    if ("TRANSAKSI".equals(category)) {
                         controller.refreshData();
                         return;
                     }
-                    if (controller != null && rowItemObj != null) {
+                    if (rowItemObj != null) {
                         controller.removeRowItem(rowItemObj);
                     }
                     listContainer.getChildren().remove(rowGrid);
@@ -494,43 +512,6 @@ public class PengelolaUndoManager {
             redoStack.clear();
             pushCallback.run();
         });
-    }
-
-    private Node findActivePane(Parent root) {
-        if (root instanceof StackPane) {
-            for (Node child : ((StackPane) root).getChildren()) {
-                if (child.isVisible()) {
-                    return child;
-                }
-            }
-        }
-        return root;
-    }
-
-    private HBox findTopHeaderBarWithSearch(Parent pane) {
-        for (Node child : pane.getChildrenUnmodifiable()) {
-            if (child instanceof HBox) {
-                HBox hbox = (HBox) child;
-                for (Node sub : hbox.getChildren()) {
-                    if (sub instanceof TextField) {
-                        return hbox;
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    private VBox findListContainerInScrollPane(Parent pane) {
-        for (Node child : pane.getChildrenUnmodifiable()) {
-            if (child instanceof ScrollPane) {
-                Node content = ((ScrollPane) child).getContent();
-                if (content instanceof VBox) {
-                    return (VBox) content;
-                }
-            }
-        }
-        return null;
     }
 
     private Button createHistoryButton(String text, String tooltipText) {
@@ -554,102 +535,5 @@ public class PengelolaUndoManager {
             }
         }
         return result;
-    }
-
-    private DeleteItemInfo extractDeleteItemInfo(GridPane rowGrid, String category) {
-        DeleteItemInfo info = new DeleteItemInfo();
-        String[] cols = new String[10];
-        for (int i = 0; i < cols.length; i++) {
-            cols[i] = "";
-        }
-
-        for (Node child : rowGrid.getChildren()) {
-            Integer colObj = GridPane.getColumnIndex(child);
-            int col = colObj != null ? colObj : 0;
-            if (col >= 0 && col < cols.length) {
-                String extracted = extractReadableTextFromNode(child);
-                if (!extracted.isEmpty()) {
-                    cols[col] = extracted;
-                }
-            }
-        }
-
-        if ("MENU".equals(category)) {
-            String idMenu = cols[1];
-            String namaMenu = cols[2];
-            String harga = cols[3];
-            info.primaryKey = idMenu;
-            info.dialogTitle = "Hapus Menu Restoran?";
-            String labelNama = !namaMenu.isEmpty() ? namaMenu : "(Menu Baru)";
-            String hargaFormatted = UiHelper.formatNumericString(harga);
-            info.badgeText = "🍕  " + labelNama + " (" + idMenu + ")"
-                    + (!hargaFormatted.isEmpty() ? "  •  Rp " + hargaFormatted : "");
-            info.messageText = "Apakah Anda yakin ingin menghapus menu tersebut?";
-        } else if ("MEMBER".equals(category)) {
-            String idMember = cols[0];
-            String namaMember = cols[1];
-            String meja = cols[3];
-            String poin = cols[4];
-            info.primaryKey = idMember;
-            info.dialogTitle = "Hapus Akun Member?";
-            String labelNama = !namaMember.isEmpty() ? namaMember : "(Member Baru)";
-            String poinFormatted = UiHelper.formatNumericString(poin);
-            info.badgeText = "👤  " + labelNama + " (" + idMember + ")"
-                    + (!meja.isEmpty() ? "  •  Meja " + meja : "")
-                    + (!poinFormatted.isEmpty() ? "  •  " + poinFormatted + " Poin" : "");
-            info.messageText = "Apakah Anda yakin ingin menghapus akun member tersebut?";
-        } else if ("KASIR".equals(category)) {
-            String username = cols[0];
-            info.primaryKey = username;
-            info.dialogTitle = "Hapus Akun Kasir?";
-            String labelUser = !username.isEmpty() ? username : "(Kasir Baru)";
-            info.badgeText = "🔑  Username Kasir: " + labelUser;
-            info.messageText = "Apakah Anda yakin ingin menghapus akun kasir tersebut?";
-        } else if ("VOUCHER".equals(category)) {
-            String kodeVoucher = cols[0];
-            String menuVoucher = cols[1];
-            info.primaryKey = kodeVoucher;
-            info.dialogTitle = "Hapus Voucher Hadiah?";
-            String labelKode = !kodeVoucher.isEmpty() ? kodeVoucher : "(Voucher Baru)";
-            info.badgeText = "🎟  " + labelKode + (!menuVoucher.isEmpty() ? "  •  " + menuVoucher : "");
-            info.messageText = "Apakah Anda yakin ingin menghapus voucher tersebut?";
-        } else if ("TRANSAKSI".equals(category)) {
-            String idTrx = cols[0];
-            String pelanggan = cols[3];
-            String total = cols[4];
-            info.primaryKey = idTrx;
-            info.dialogTitle = "Hapus Riwayat Transaksi?";
-            info.badgeText = "🧾  " + idTrx + "  •  " + pelanggan + " (" + total + ")";
-            info.messageText = "Apakah Anda yakin ingin menghapus transaksi tersebut?";
-        }
-
-        return info;
-    }
-
-    @SuppressWarnings("rawtypes")
-    private String extractReadableTextFromNode(Node node) {
-        if (node instanceof TextField) {
-            String t = ((TextField) node).getText();
-            return t != null ? t.trim() : "";
-        }
-        if (node instanceof Label) {
-            String t = ((Label) node).getText();
-            return t != null ? t.trim() : "";
-        }
-        if (node instanceof ComboBox) {
-            Object val = ((ComboBox) node).getValue();
-            return val != null ? val.toString().trim() : "";
-        }
-        if (node instanceof Parent) {
-            for (Node sub : ((Parent) node).getChildrenUnmodifiable()) {
-                if (sub instanceof TextField) {
-                    String t = ((TextField) sub).getText();
-                    if (t != null && !t.trim().isEmpty()) {
-                        return t.trim();
-                    }
-                }
-            }
-        }
-        return "";
     }
 }

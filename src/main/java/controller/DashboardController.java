@@ -1,5 +1,6 @@
 package main.java.controller;
 
+import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -14,21 +15,21 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.control.Separator;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
 import main.java.database.PersonDAO;
-import main.java.model.Pelanggan;
-import main.java.util.PasswordHelper;
+import main.java.model.Kasir;
 import main.java.util.ResourceHelper;
+import main.java.util.SessionManager;
 import main.java.util.ThemeManager;
 import main.java.util.UiHelper;
+import main.java.util.VoiceAnnouncementService;
 import main.java.view.CustomerDisplayWindow;
 
 public class DashboardController {
@@ -71,13 +72,11 @@ public class DashboardController {
             mainContentPane.getChildren().clear();
         }
 
-        String role = LoginController.activeRole != null ? LoginController.activeRole : "";
-
-        if ("MEMBER".equals(role) && LoginController.activeMember != null) {
+        if (SessionManager.isMember() && SessionManager.getActiveMember() != null) {
             configureMemberDashboard();
-        } else if ("KASIR".equals(role) && LoginController.activeKasir != null) {
+        } else if (SessionManager.isKasir() && SessionManager.getActiveKasir() != null) {
             configureKasirDashboard();
-        } else if ("PENGELOLA".equals(role) && LoginController.activeKasir != null) {
+        } else if (SessionManager.isPengelola() && SessionManager.getActiveKasir() != null) {
             configurePengelolaDashboard();
         }
     }
@@ -88,8 +87,9 @@ public class DashboardController {
     }
 
     private void configureMemberDashboard() {
+        String namaMember = SessionManager.getActiveMember().getNama();
         if (lblActiveKasir != null) {
-            lblActiveKasir.setText("Member: " + LoginController.activeMember.getNama());
+            lblActiveKasir.setText("Member: " + namaMember);
         }
         if (btnVoucher != null) {
             btnVoucher.setText("Tukar Poin");
@@ -104,19 +104,24 @@ public class DashboardController {
         sembunyikanButton(btnMenu);
         sembunyikanButton(btnPerson);
         sembunyikanButton(btnKasir);
+        setActiveButton(null);
 
-        Platform.runLater(() -> {
-            handleOpenVoucher();
-            preloadViewsSequentially(Arrays.asList(
-                    () -> openVoucherTab("Riwayat Voucher", "RIWAYAT_VOUCHER", false),
-                    () -> openStrukTab("Riwayat Pesanan", "RIWAYAT_MEMBER", false),
-                    () -> openVoucherTab("Daftar Menu Restoran", "DAFTAR_MENU", false)), 0);
-        });
+        showWelcomeScreen(
+                namaMember,
+                "MEMBER",
+                "Selamat datang di layanan loyalitas Rock Pizza. Silakan pilih menu di samping untuk menukar poin, melihat riwayat voucher, atau mengecek pesanan Anda.");
+
+        Platform.runLater(() -> preloadViewsSequentially(Arrays.asList(
+                () -> openSimpleTab("Tukar Poin", "/resources/tukar_poin.fxml", false, false),
+                () -> openSimpleTab("Riwayat Voucher", "/resources/riwayat_voucher.fxml", false, false),
+                () -> openRiwayatStrukTab("Riwayat Pesanan", "RIWAYAT_MEMBER", false),
+                () -> openSimpleTab("Daftar Menu Restoran", "/resources/daftar_menu.fxml", false, false)), 0));
     }
 
     private void configureKasirDashboard() {
+        String usernameKasir = SessionManager.getActiveKasir().getUsername();
         if (lblActiveKasir != null) {
-            lblActiveKasir.setText("Kasir: " + LoginController.activeKasir.getUsername());
+            lblActiveKasir.setText("Kasir: " + usernameKasir);
         }
         if (btnRiwayatStruk != null) {
             btnRiwayatStruk.setText("Riwayat Struk");
@@ -135,20 +140,27 @@ public class DashboardController {
         sembunyikanButton(btnKasir);
         sembunyikanButton(btnVoucher);
         sembunyikanButton(btnRiwayatVoucher);
+        setActiveButton(null);
+
+        showWelcomeScreen(
+                usernameKasir,
+                "KASIR",
+                "Selamat datang kembali! Silakan pilih menu di samping untuk mulai mencatat transaksi pelanggan, memantau riwayat struk, atau mendaftarkan member baru.");
 
         Platform.runLater(() -> {
             CustomerDisplayWindow.open();
-            handleOpenStruk();
             preloadViewsSequentially(Arrays.asList(
-                    () -> openStrukTab("Riwayat Struk", "RIWAYAT", false),
-                    () -> openKasirBuatMemberTab(false),
-                    () -> openVoucherTab("Daftar Menu Restoran", "DAFTAR_MENU", false)), 0);
+                    () -> openSimpleTab("Transaksi Kasir", "/resources/transaksi_kasir.fxml", false, false),
+                    () -> openRiwayatStrukTab("Riwayat Struk", "RIWAYAT", false),
+                    () -> openSimpleTab("Buat Member Baru", "/resources/buat_member.fxml", false, false),
+                    () -> openSimpleTab("Daftar Menu Restoran", "/resources/daftar_menu.fxml", false, false)), 0);
         });
     }
 
     private void configurePengelolaDashboard() {
+        String usernamePengelola = SessionManager.getActiveKasir().getUsername();
         if (lblActiveKasir != null) {
-            lblActiveKasir.setText("Pengelola: " + LoginController.activeKasir.getUsername());
+            lblActiveKasir.setText("Pengelola: " + usernamePengelola);
         }
         if (btnPerson != null) {
             btnPerson.setText("Kelola Member");
@@ -165,15 +177,83 @@ public class DashboardController {
         sembunyikanButton(btnStruk);
         sembunyikanButton(btnRiwayatVoucher);
         sembunyikanButton(btnDaftarMenu);
+        setActiveButton(null);
 
-        Platform.runLater(() -> {
-            handleOpenMenu();
-            preloadViewsSequentially(Arrays.asList(
-                    () -> openPersonTab("Kelola Member", false, false),
-                    () -> openPersonTab("Kelola Kasir", true, false),
-                    () -> openVoucherTab("Kelola Voucher", "PENGELOLA", false),
-                    () -> openStrukTab("Kelola Transaksi", "KELOLA_TRANSAKSI", false)), 0);
-        });
+        showWelcomeScreen(
+                usernamePengelola,
+                "PENGELOLA",
+                "Selamat datang di panel manajemen Rock Pizza. Silakan pilih menu di samping untuk mengelola daftar menu, akun member, akun kasir, voucher, maupun transaksi.");
+
+        Platform.runLater(() -> preloadViewsSequentially(Arrays.asList(
+                () -> openSimpleTab("Kelola Menu", "/resources/menu_table.fxml", true, false),
+                () -> openPersonTab("Kelola Member", false, false),
+                () -> openPersonTab("Kelola Kasir", true, false),
+                () -> openSimpleTab("Kelola Voucher", "/resources/kelola_voucher.fxml", true, false),
+                () -> openRiwayatStrukTab("Kelola Transaksi", "KELOLA_TRANSAKSI", false)), 0));
+    }
+
+    private void showWelcomeScreen(String userName, String roleLabel, String description) {
+        if (mainContentPane == null) {
+            return;
+        }
+
+        StackPane logoCircle = new StackPane();
+        logoCircle.setPrefSize(120.0, 120.0);
+        logoCircle.setMaxSize(120.0, 120.0);
+        logoCircle.getStyleClass().add("logo-circle");
+
+        try (InputStream logoStream = ResourceHelper.openResourceStream("/resources/logo.png")) {
+            if (logoStream != null) {
+                ImageView logoView = new ImageView(new Image(logoStream));
+                logoView.setFitWidth(84.0);
+                logoView.setFitHeight(84.0);
+                logoView.setPreserveRatio(true);
+                logoView.setSmooth(true);
+                logoCircle.getChildren().add(logoView);
+            } else {
+                Label fallbackLogo = new Label("🍕");
+                fallbackLogo.setStyle("-fx-font-size: 46px;");
+                logoCircle.getChildren().add(fallbackLogo);
+            }
+        } catch (Exception e) {
+            Label fallbackLogo = new Label("🍕");
+            fallbackLogo.setStyle("-fx-font-size: 46px;");
+            logoCircle.getChildren().add(fallbackLogo);
+        }
+
+        Label roleBadge = new Label("ROCK PIZZA  •  " + roleLabel);
+        roleBadge.getStyleClass().add("welcome-role-badge");
+
+        String cleanName = (userName != null && !userName.trim().isEmpty()) ? userName.trim() : "Pengguna";
+        Label titleLbl = new Label("Selamat Datang, " + cleanName + "!");
+        titleLbl.setWrapText(true);
+        titleLbl.setTextAlignment(TextAlignment.CENTER);
+        titleLbl.getStyleClass().add("welcome-title");
+
+        Separator separator = new Separator();
+        separator.setMaxWidth(200.0);
+
+        Label descLbl = new Label(description);
+        descLbl.setWrapText(true);
+        descLbl.setTextAlignment(TextAlignment.CENTER);
+        descLbl.setMaxWidth(460.0);
+        descLbl.getStyleClass().add("welcome-subtitle");
+
+        Label hintLbl = new Label("← Pilih menu pada panel sebelah kiri untuk memulai");
+        hintLbl.getStyleClass().add("welcome-hint");
+
+        VBox contentBox = new VBox(16.0, logoCircle, roleBadge, titleLbl, separator, descLbl, hintLbl);
+        contentBox.setAlignment(Pos.CENTER);
+        contentBox.setMaxWidth(560.0);
+        contentBox.setMaxHeight(Region.USE_PREF_SIZE);
+        contentBox.setPadding(new Insets(24.0));
+
+        StackPane welcomeHost = new StackPane(contentBox);
+        welcomeHost.setAlignment(Pos.CENTER);
+        welcomeHost.setPadding(new Insets(24.0));
+        welcomeHost.getStyleClass().add("app-page");
+
+        registerView("Welcome", welcomeHost, true);
     }
 
     private void moveButtonAfter(Button target, Button anchor) {
@@ -262,8 +342,8 @@ public class DashboardController {
     @FXML
     private void handleOpenPerson() {
         setActiveButton(btnPerson);
-        if ("KASIR".equals(LoginController.activeRole)) {
-            openKasirBuatMemberTab(true);
+        if (SessionManager.isKasir()) {
+            openSimpleTab("Buat Member Baru", "/resources/buat_member.fxml", false, true);
         } else {
             openPersonTab("Kelola Member", false, true);
         }
@@ -278,223 +358,50 @@ public class DashboardController {
     @FXML
     private void handleOpenMenu() {
         setActiveButton(btnMenu);
-        openTab("Kelola Menu", "/resources/menu_table.fxml", true);
+        openSimpleTab("Kelola Menu", "/resources/menu_table.fxml", SessionManager.isPengelola(), true);
     }
 
     @FXML
     private void handleOpenVoucher() {
         setActiveButton(btnVoucher);
-        if ("PENGELOLA".equals(LoginController.activeRole)) {
-            openVoucherTab("Kelola Voucher", "PENGELOLA", true);
+        if (SessionManager.isPengelola()) {
+            openSimpleTab("Kelola Voucher", "/resources/kelola_voucher.fxml", true, true);
         } else {
-            openVoucherTab("Tukar Poin", "TUKAR_POIN", true);
+            openSimpleTab("Tukar Poin", "/resources/tukar_poin.fxml", false, true);
         }
     }
 
     @FXML
     private void handleOpenRiwayatVoucher() {
         setActiveButton(btnRiwayatVoucher);
-        openVoucherTab("Riwayat Voucher", "RIWAYAT_VOUCHER", true);
+        openSimpleTab("Riwayat Voucher", "/resources/riwayat_voucher.fxml", false, true);
     }
 
     @FXML
     private void handleOpenDaftarMenu() {
         setActiveButton(btnDaftarMenu);
-        openVoucherTab("Daftar Menu Restoran", "DAFTAR_MENU", true);
+        openSimpleTab("Daftar Menu Restoran", "/resources/daftar_menu.fxml", false, true);
     }
 
     @FXML
     private void handleOpenStruk() {
         setActiveButton(btnStruk);
-        openStrukTab("Transaksi Kasir", "TRANSAKSI", true);
+        openSimpleTab("Transaksi Kasir", "/resources/transaksi_kasir.fxml", false, true);
     }
 
     @FXML
     private void handleOpenRiwayatStruk() {
         setActiveButton(btnRiwayatStruk);
-        if ("PENGELOLA".equals(LoginController.activeRole)) {
-            openStrukTab("Kelola Transaksi", "KELOLA_TRANSAKSI", true);
-        } else if ("MEMBER".equals(LoginController.activeRole)) {
-            openStrukTab("Riwayat Pesanan", "RIWAYAT_MEMBER", true);
+        if (SessionManager.isPengelola()) {
+            openRiwayatStrukTab("Kelola Transaksi", "KELOLA_TRANSAKSI", true);
+        } else if (SessionManager.isMember()) {
+            openRiwayatStrukTab("Riwayat Pesanan", "RIWAYAT_MEMBER", true);
         } else {
-            openStrukTab("Riwayat Struk", "RIWAYAT", true);
+            openRiwayatStrukTab("Riwayat Struk", "RIWAYAT", true);
         }
     }
 
-    private void openKasirBuatMemberTab(boolean selectNow) {
-        if (mainContentPane == null) {
-            return;
-        }
-        String title = "Buat Member Baru";
-        if (viewCache.containsKey(title)) {
-            if (selectNow) {
-                showView(title);
-            }
-            return;
-        }
-
-        VBox root = new VBox(16.0);
-        root.setPadding(new Insets(22.0, 24.0, 22.0, 24.0));
-        root.getStyleClass().add("app-page");
-
-        Label headerTitle = new Label("PENDAFTARAN MEMBER");
-        headerTitle.getStyleClass().add("page-title");
-        Label headerSub = new Label("Daftarkan pelanggan menjadi member secara langsung");
-        headerSub.getStyleClass().add("page-subtitle");
-
-        TextField idField = new TextField();
-        idField.setEditable(false);
-        idField.setFocusTraversable(false);
-        idField.getStyleClass().add("menu-id-readonly");
-
-        TextField namaField = new TextField();
-        namaField.setPromptText("Masukkan nama lengkap pelanggan...");
-        namaField.getStyleClass().add("menu-input");
-
-        PasswordField passField = new PasswordField();
-        TextField passVisibleField = new TextField();
-        HBox passBox = UiHelper.createPasswordFieldWithEye(passField, passVisibleField,
-                "Masukkan password akun member...");
-
-        PasswordField confirmPassField = new PasswordField();
-        TextField confirmVisibleField = new TextField();
-        HBox confirmPassBox = UiHelper.createPasswordFieldWithEye(confirmPassField, confirmVisibleField,
-                "Ulangi password akun member...");
-
-        Label statusLbl = new Label("");
-        statusLbl.getStyleClass().add("status-success-label");
-
-        VBox listMemberBox = new VBox(8.0);
-        listMemberBox.setPadding(new Insets(10.0));
-
-        Runnable refreshMemberData = () -> {
-            try {
-                List<Pelanggan> members = personDAO.getAllMember();
-                int maxNum = 0;
-                listMemberBox.getChildren().clear();
-                for (Pelanggan m : members) {
-                    String mid = m.getIdPelanggan() != null ? m.getIdPelanggan().trim().toUpperCase() : "";
-                    if (mid.startsWith(UiHelper.MEMBER_PREFIX)) {
-                        try {
-                            int n = Integer.parseInt(mid.substring(4).replaceAll("[^0-9]", ""));
-                            if (n > maxNum) {
-                                maxNum = n;
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }
-
-                    HBox row = new HBox(12.0);
-                    row.setAlignment(Pos.CENTER_LEFT);
-                    row.getStyleClass().add("menu-row-card");
-
-                    Label lblId = new Label(m.getIdPelanggan());
-                    lblId.getStyleClass().add("menu-id-readonly");
-                    lblId.setPrefWidth(110.0);
-
-                    Label lblNama = new Label(m.getNama());
-                    lblNama.getStyleClass().add("section-title");
-                    lblNama.setStyle("-fx-font-size: 13px;");
-                    HBox.setHgrow(lblNama, Priority.ALWAYS);
-
-                    Label lblPoin = new Label(UiHelper.formatNumber(m.getPoin()) + " Poin");
-                    lblPoin.getStyleClass().add("badge-success");
-
-                    row.getChildren().addAll(lblId, lblNama, lblPoin);
-                    listMemberBox.getChildren().add(row);
-                }
-                idField.setText(String.format("MBR-%04d", maxNum + 1));
-            } catch (Exception ex) {
-                idField.setText("MBR-0001");
-            }
-        };
-        refreshMemberData.run();
-
-        GridPane formGrid = new GridPane();
-        formGrid.setHgap(14.0);
-        formGrid.setVgap(12.0);
-
-        Label l0 = createFormLabel("ID Member Otomatis:");
-        Label l1 = createFormLabel("Nama Pelanggan:");
-        Label l2 = createFormLabel("Password Member:");
-        Label l3 = createFormLabel("Konfirmasi Password:");
-
-        formGrid.add(l0, 0, 0);
-        formGrid.add(idField, 1, 0);
-        formGrid.add(l1, 0, 1);
-        formGrid.add(namaField, 1, 1);
-        formGrid.add(l2, 0, 2);
-        formGrid.add(passBox, 1, 2);
-        formGrid.add(l3, 0, 3);
-        formGrid.add(confirmPassBox, 1, 3);
-        GridPane.setHgrow(idField, Priority.ALWAYS);
-        GridPane.setHgrow(namaField, Priority.ALWAYS);
-
-        Button btnSimpan = new Button("+ Daftarkan Member Baru");
-        btnSimpan.getStyleClass().add("btn-success");
-        btnSimpan.setOnAction(e -> {
-            String id = idField.getText().trim();
-            String nama = namaField.getText() != null ? namaField.getText().trim() : "";
-            String pass = passField.getText() != null ? passField.getText().trim() : "";
-            String confirmPass = confirmPassField.getText() != null ? confirmPassField.getText().trim() : "";
-
-            if (nama.isEmpty() || pass.isEmpty() || confirmPass.isEmpty()) {
-                showAlert("Data Belum Lengkap",
-                        "Nama Pelanggan, Password, dan Konfirmasi Password wajib diisi!");
-                return;
-            }
-            if (!pass.equals(confirmPass)) {
-                showAlert("Password Tidak Cocok", "Password dan Konfirmasi Password tidak cocok!");
-                return;
-            }
-
-            try {
-                String hashedPass = PasswordHelper.hash(pass);
-                personDAO.saveMember(new Pelanggan(id, nama, hashedPass, 0, 0, 0));
-
-                statusLbl.setText("✔ Member " + id + " (" + nama + ") berhasil didaftarkan!");
-                namaField.clear();
-                passField.clear();
-                confirmPassField.clear();
-                refreshMemberData.run();
-            } catch (Exception ex) {
-                showAlert("Gagal Menyimpan Member", "Gagal menyimpan member: " + ex.getMessage());
-            }
-        });
-
-        Button btnRefresh = new Button("Refresh Daftar");
-        btnRefresh.getStyleClass().add("back-btn");
-        btnRefresh.setOnAction(e -> {
-            statusLbl.setText("");
-            refreshMemberData.run();
-        });
-
-        HBox actionBox = new HBox(10.0, btnSimpan, btnRefresh, statusLbl);
-        actionBox.setAlignment(Pos.CENTER_LEFT);
-
-        VBox formCard = new VBox(14.0, formGrid, actionBox);
-        formCard.setPadding(new Insets(18.0));
-        formCard.getStyleClass().add("card-surface");
-
-        Label listTitle = new Label("DAFTAR MEMBER TERDAFTAR");
-        listTitle.getStyleClass().add("section-title");
-
-        ScrollPane scrollPane = new ScrollPane(listMemberBox);
-        scrollPane.setFitToWidth(true);
-        scrollPane.getStyleClass().add("menu-list-scroll");
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
-
-        root.getChildren().addAll(new VBox(2.0, headerTitle, headerSub), formCard, listTitle, scrollPane);
-        registerView(title, root, selectNow);
-    }
-
-    private Label createFormLabel(String text) {
-        Label lbl = new Label(text);
-        lbl.getStyleClass().add("field-label");
-        return lbl;
-    }
-
-    private void openStrukTab(String title, String mode, boolean selectNow) {
+    private void openRiwayatStrukTab(String title, String mode, boolean selectNow) {
         if (mainContentPane == null) {
             return;
         }
@@ -506,39 +413,15 @@ public class DashboardController {
         }
         try {
             FXMLLoader loader = new FXMLLoader();
-            Parent content = ResourceHelper.loadFxml(loader, "/resources/struk_table.fxml");
-            StrukTableController controller = loader.getController();
+            Parent content = ResourceHelper.loadFxml(loader, "/resources/riwayat_struk.fxml");
+            RiwayatStrukController controller = loader.getController();
             controller.setViewMode(mode);
             if ("KELOLA_TRANSAKSI".equals(mode)) {
-                undoManager.attach(content, controller, "TRANSAKSI");
+                undoManager.attach(controller);
             }
             registerView(title, content, selectNow);
         } catch (Exception e) {
-            handleLoadTabError("StrukTab", e);
-        }
-    }
-
-    private void openVoucherTab(String title, String mode, boolean selectNow) {
-        if (mainContentPane == null) {
-            return;
-        }
-        if (viewCache.containsKey(title)) {
-            if (selectNow) {
-                showView(title);
-            }
-            return;
-        }
-        try {
-            FXMLLoader loader = new FXMLLoader();
-            Parent content = ResourceHelper.loadFxml(loader, "/resources/voucher_table.fxml");
-            VoucherTableController controller = loader.getController();
-            controller.setViewMode(mode);
-            if ("PENGELOLA".equals(mode)) {
-                undoManager.attach(content, controller, "VOUCHER");
-            }
-            registerView(title, content, selectNow);
-        } catch (Exception e) {
-            handleLoadTabError("VoucherTab", e);
+            handleLoadTabError("RiwayatStrukTab", e);
         }
     }
 
@@ -557,14 +440,14 @@ public class DashboardController {
             Parent content = ResourceHelper.loadFxml(loader, "/resources/person_table.fxml");
             PersonTableController controller = loader.getController();
             controller.setMode(isKasirMode);
-            undoManager.attach(content, controller, isKasirMode ? "KASIR" : "MEMBER");
+            undoManager.attach(controller);
             registerView(title, content, selectNow);
         } catch (Exception e) {
             handleLoadTabError("PersonTab", e);
         }
     }
 
-    private void openTab(String title, String fxmlPath, boolean selectNow) {
+    private void openSimpleTab(String title, String fxmlPath, boolean attachUndo, boolean selectNow) {
         if (mainContentPane == null) {
             return;
         }
@@ -578,12 +461,12 @@ public class DashboardController {
             FXMLLoader loader = new FXMLLoader();
             Parent content = ResourceHelper.loadFxml(loader, fxmlPath);
             Object controller = loader.getController();
-            if ("PENGELOLA".equals(LoginController.activeRole) && controller instanceof BaseTableController) {
-                undoManager.attach(content, (BaseTableController) controller, "MENU");
+            if (attachUndo && controller instanceof BaseTableController) {
+                undoManager.attach((BaseTableController) controller);
             }
             registerView(title, content, selectNow);
         } catch (Exception e) {
-            handleLoadTabError("Tab", e);
+            handleLoadTabError(title, e);
         }
     }
 
@@ -601,15 +484,15 @@ public class DashboardController {
         try {
             isLoggedOut = true;
             viewCache.clear();
+            VoiceAnnouncementService.clearQueue();
             CustomerDisplayWindow.close();
             PersonDAO.stopLogoutWatchdog();
-            if (LoginController.activeKasir != null) {
-                personDAO.updateStatusLoginKasir(LoginController.activeKasir.getUsername(), false);
-                LoginController.activeKasir.setStatusLogin(false);
-                LoginController.activeKasir = null;
+            Kasir activeKasir = SessionManager.getActiveKasir();
+            if (activeKasir != null) {
+                personDAO.updateStatusLoginKasir(activeKasir.getUsername(), false);
+                activeKasir.setStatusLogin(false);
             }
-            LoginController.activeMember = null;
-            LoginController.activeRole = "";
+            SessionManager.clear();
 
             Stage stage = (Stage) mainContentPane.getScene().getWindow();
             double currentWidth = stage.getScene() != null ? stage.getScene().getWidth() : 1050.0;

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="rootPane" spacing="16.0" styleClass="app-page"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="main.java.controller.BuatMemberController">
+    <padding>
+        <Insets top="22.0" right="24.0" bottom="22.0" left="24.0"/>
+    </padding>
+    <children>
+        <VBox spacing="2.0">
+            <children>
+                <Label text="PENDAFTARAN MEMBER" styleClass="page-title"/>
+                <Label text="Daftarkan pelanggan menjadi member secara langsung" styleClass="page-subtitle"/>
+            </children>
+        </VBox>
+
+        <VBox spacing="14.0" styleClass="card-surface">
+            <padding>
+                <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
+            </padding>
+            <children>
+                <GridPane fx:id="formGrid" hgap="14.0" vgap="12.0">
+                    <children>
+                        <Label text="ID Member Otomatis:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                        <TextField fx:id="idField" editable="false" focusTraversable="false" styleClass="menu-id-readonly" GridPane.columnIndex="1" GridPane.rowIndex="0" GridPane.hgrow="ALWAYS"/>
+
+                        <Label text="Nama Pelanggan:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                        <TextField fx:id="namaField" promptText="Masukkan nama lengkap pelanggan..." styleClass="menu-input" GridPane.columnIndex="1" GridPane.rowIndex="1" GridPane.hgrow="ALWAYS"/>
+
+                        <Label text="Password Member:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                        <Label text="Konfirmasi Password:" styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                    </children>
+                </GridPane>
+
+                <HBox spacing="10.0" alignment="CENTER_LEFT">
+                    <children>
+                        <Button text="+ Daftarkan Member Baru" onAction="#handleSimpanMember" styleClass="btn-success"/>
+                        <Button text="Refresh Daftar" onAction="#handleRefreshDaftar" styleClass="back-btn"/>
+                        <Label fx:id="statusLbl" text="" styleClass="status-success-label"/>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+
+        <Label text="DAFTAR MEMBER TERDAFTAR" styleClass="section-title"/>
+
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="menu-list-scroll">
+            <content>
+                <VBox fx:id="listMemberBox" spacing="8.0">
+                    <padding>
+                        <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
+                    </padding>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </children>
+</VBox>

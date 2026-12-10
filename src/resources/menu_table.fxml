@@ -11,14 +11,14 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox spacing="12.0" styleClass="app-page"
+<VBox fx:id="rootPane" spacing="12.0" styleClass="app-page"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="main.java.controller.MenuTableController">
     <padding>
         <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
     </padding>
     <children>
-        <HBox alignment="CENTER_LEFT" spacing="12.0">
+        <HBox fx:id="topHeaderBar" alignment="CENTER_LEFT" spacing="12.0">
             <children>
                 <VBox spacing="2.0">
                     <children>
@@ -28,7 +28,7 @@
                 </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <TextField fx:id="searchField" promptText="Cari nama menu..." prefWidth="240.0" styleClass="menu-input"/>
-                <Button text="+ Tambah Menu" onAction="#handleTambahBaris" styleClass="btn-success"/>
+                <Button fx:id="btnTambahMenu" text="+ Tambah Menu" onAction="#handleTambahBaris" styleClass="btn-success"/>
             </children>
         </HBox>
 
@@ -70,7 +70,7 @@
                 <Label fx:id="statusInfoLabel" text="" styleClass="status-success-label"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="Refresh" onAction="#refreshList" styleClass="back-btn"/>
-                <Button text="Update" onAction="#handleUpdateAll" styleClass="btn-warning"/>
+                <Button fx:id="btnUpdateAll" text="Update" onAction="#handleUpdateAll" styleClass="btn-warning"/>
             </children>
         </HBox>
     </children>

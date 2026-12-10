@@ -31,13 +31,21 @@ public class MenuTableController extends BaseTableController {
             "Pizza", "PastaAndRice", "Snack", "Drink", "Lainnya");
 
     @FXML
+    private VBox rootPane;
+    @FXML
+    private HBox topHeaderBar;
+    @FXML
     private TextField searchField;
+    @FXML
+    private Button btnTambahMenu;
     @FXML
     private ScrollPane menuScrollPane;
     @FXML
     private VBox menuListContainer;
     @FXML
     private Label statusInfoLabel;
+    @FXML
+    private Button btnUpdateAll;
 
     private final MenuDAO menuDAO = new MenuDAO();
     private final List<MenuRowItem> rowItems = new ArrayList<>();
@@ -104,6 +112,36 @@ public class MenuTableController extends BaseTableController {
             int clamped = Math.min(Math.max(0, index), rowItems.size());
             rowItems.add(clamped, (MenuRowItem) rowItem);
         }
+    }
+
+    @Override
+    public PengelolaUndoManager.UndoBinding getUndoBinding() {
+        return new PengelolaUndoManager.UndoBinding(
+                rootPane, topHeaderBar, searchField, menuListContainer, btnTambahMenu, btnUpdateAll, "MENU");
+    }
+
+    @Override
+    public PengelolaUndoManager.DeleteItemInfo buildDeleteItemInfo(GridPane targetGrid) {
+        Object found = findRowItemByGrid(targetGrid);
+        if (!(found instanceof MenuRowItem)) {
+            return null;
+        }
+        MenuRowItem row = (MenuRowItem) found;
+        String idMenu = safeTrim(row.idField.getText());
+        String primaryKey = (row.originalId != null && !row.originalId.trim().isEmpty())
+                ? row.originalId.trim()
+                : idMenu;
+        String namaMenu = safeTrim(row.namaField.getText());
+        String harga = safeTrim(row.hargaField.getText());
+        String labelNama = !namaMenu.isEmpty() ? namaMenu : "(Menu Baru)";
+        String hargaFormatted = UiHelper.formatNumericString(harga);
+        String badgeText = "🍕  " + labelNama + " (" + idMenu + ")"
+                + (!hargaFormatted.isEmpty() ? "  •  Rp " + hargaFormatted : "");
+        return new PengelolaUndoManager.DeleteItemInfo(
+                primaryKey,
+                "Hapus Menu Restoran?",
+                badgeText,
+                "Apakah Anda yakin ingin menghapus menu tersebut?");
     }
 
     private void filterRows(String keyword) {
