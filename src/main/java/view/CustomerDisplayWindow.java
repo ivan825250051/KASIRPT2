@@ -41,7 +41,6 @@ import main.java.util.ThemeManager;
 import main.java.util.UiComponentFactory;
 
 public class CustomerDisplayWindow {
-
     private enum LeftPanelMode {
         BRANDING,
         QRIS,

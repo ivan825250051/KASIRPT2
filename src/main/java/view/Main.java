@@ -12,7 +12,6 @@ import main.java.util.ResourceHelper;
 import main.java.util.ThemeManager;
 
 public class Main extends Application {
-
     @Override
     public void start(Stage primaryStage) {
         try {
