@@ -111,7 +111,7 @@ public class DashboardController extends BaseController {
         showWelcomeScreen(
                 namaMember,
                 "MEMBER",
-                "Selamat datang di layanan loyalitas Rock Pizza. Silakan pilih menu di samping untuk menukar poin, melihat riwayat voucher, atau mengecek pesanan Anda.");
+                "Selamat datang di layanan loyalitas Rock Pizza! Silakan pilih menu di samping untuk menukar poin, melihat riwayat voucher, atau mengecek pesanan Anda");
 
         Platform.runLater(() -> preloadViewsSequentially(Arrays.asList(
                 () -> openSimpleTab("Tukar Poin", "/resources/tukar_poin.fxml", false, false),
@@ -147,7 +147,7 @@ public class DashboardController extends BaseController {
         showWelcomeScreen(
                 usernameKasir,
                 "KASIR",
-                "Selamat datang kembali! Silakan pilih menu di samping untuk mulai mencatat transaksi pelanggan, memantau riwayat struk, atau mendaftarkan member baru.");
+                "Selamat datang kembali! Silakan pilih menu di samping untuk mulai mencatat transaksi pelanggan, memantau riwayat struk, atau mendaftarkan member baru");
 
         Platform.runLater(() -> {
             CustomerDisplayWindow.open();
@@ -184,7 +184,7 @@ public class DashboardController extends BaseController {
         showWelcomeScreen(
                 usernamePengelola,
                 "PENGELOLA",
-                "Selamat datang di panel manajemen Rock Pizza. Silakan pilih menu di samping untuk mengelola daftar menu, akun member, akun kasir, voucher, maupun transaksi.");
+                "Selamat datang di panel manajemen Rock Pizza! Silakan pilih menu di samping untuk mengelola daftar menu, akun member, akun kasir, voucher, maupun transaksi");
 
         Platform.runLater(() -> preloadViewsSequentially(Arrays.asList(
                 () -> openSimpleTab("Kelola Menu", "/resources/menu_table.fxml", true, false),
