@@ -51,7 +51,6 @@ import main.java.util.WebcamScannerService;
 import main.java.view.CustomerDisplayWindow;
 
 public class TransaksiKasirController extends BaseTableController {
-
     private static final String[] MEMBER_INFO_CLASSES = {
             "badge-neutral", "badge-info", "badge-success", "badge-danger"
     };

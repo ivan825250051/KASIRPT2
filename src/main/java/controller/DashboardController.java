@@ -30,7 +30,6 @@ import main.java.util.VoiceAnnouncementService;
 import main.java.view.CustomerDisplayWindow;
 
 public class DashboardController extends BaseController {
-
     @FXML
     private Label lblActiveKasir;
     @FXML
